@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Implementation Demos</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="aws-logo">&#9729;</span> AWS Serverless Session
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html" class="active">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</nav>
+
+<!-- Header -->
+<section class="page-header demo-header">
+    <h1>Live Implementation Demos</h1>
+    <p>Three hands-on demos — from simple API to AI pipeline</p>
+    <div class="demo-nav-pills">
+        <a href="#demo-a" class="demo-pill pill-a">Demo A: REST API</a>
+        <a href="#demo-b" class="demo-pill pill-b">Demo B: S3 Processing</a>
+        <a href="#demo-c" class="demo-pill pill-c">Demo C: AI Pipeline</a>
+    </div>
+</section>
+
+<!-- ==================== DEMO A ==================== -->
+<section class="content-section demo-section" id="demo-a">
+    <div class="section-header slide-up">
+        <span class="section-number demo-a-badge">Demo A</span>
+        <h2>Serverless REST API</h2>
+    </div>
+    <p class="lead-text slide-up">Build a Notes API using Lambda + API Gateway + DynamoDB — deployed in minutes.</p>
+
+    <!-- Architecture -->
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">Demo Architecture</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node client-node">
+                <div class="node-icon">&#128241;</div>
+                <div class="node-label">Postman / Browser</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">HTTPS</div>
+            </div>
+            <div class="arch-node gateway-node">
+                <div class="node-icon">&#128682;</div>
+                <div class="node-label">API Gateway</div>
+                <div class="node-desc">POST /notes<br>GET /notes</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Invoke</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">CRUD Logic</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Read/Write</div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB</div>
+                <div class="node-desc">Notes Table</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step-by-Step -->
+    <div class="demo-steps slide-up">
+        <h3>Step-by-Step Implementation</h3>
+
+        <div class="demo-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <h4>Create DynamoDB Table</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to <strong>DynamoDB Console</strong> &rarr; Create Table</li>
+                        <li>Table name: <code>notes</code></li>
+                        <li>Partition key: <code>id</code> (String)</li>
+                        <li>Settings: <strong>On-demand</strong> capacity mode</li>
+                        <li>Click <strong>Create Table</strong></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <h4>Create IAM Role for Lambda</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to <strong>IAM Console</strong> &rarr; Roles &rarr; Create Role</li>
+                        <li>Select <strong>Lambda</strong> as the use case</li>
+                        <li>Attach policies:
+                            <ul>
+                                <li><code>AWSLambdaBasicExecutionRole</code> (CloudWatch Logs)</li>
+                                <li><code>AmazonDynamoDBFullAccess</code> (for demo only — use least privilege in production)</li>
+                            </ul>
+                        </li>
+                        <li>Name: <code>lambda-notes-role</code></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <h4>Create Lambda Function</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to <strong>Lambda Console</strong> &rarr; Create Function</li>
+                        <li>Function name: <code>notes-api</code></li>
+                        <li>Runtime: <strong>Python 3.12</strong></li>
+                        <li>Execution role: <code>lambda-notes-role</code></li>
+                        <li>Paste the code below:</li>
+                    </ol>
+                </div>
+
+                <pre><code>import json
+import boto3
+import uuid
+from datetime import datetime
+
+# SDK client initialized outside handler (reused across warm starts)
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('notes')
+
+def lambda_handler(event, context):
+    http_method = event.get('httpMethod', event.get('requestContext', {}).get('http', {}).get('method'))
+    path = event.get('path', event.get('rawPath', ''))
+    
+    try:
+        if http_method == 'POST':
+            return create_note(event)
+        elif http_method == 'GET':
+            return get_notes(event)
+        elif http_method == 'DELETE':
+            return delete_note(event)
+        else:
+            return response(400, {'error': f'Unsupported method: {http_method}'})
+    except Exception as e:
+        return response(500, {'error': str(e)})
+
+def create_note(event):
+    body = json.loads(event.get('body', '{}'))
+    note_id = str(uuid.uuid4())
+    
+    item = {
+        'id': note_id,
+        'text': body.get('text', ''),
+        'author': body.get('author', 'Anonymous'),
+        'created_at': datetime.utcnow().isoformat()
+    }
+    
+    table.put_item(Item=item)
+    return response(201, {'message': 'Note created', 'note': item})
+
+def get_notes(event):
+    result = table.scan()
+    items = result.get('Items', [])
+    return response(200, {'notes': items, 'count': len(items)})
+
+def delete_note(event):
+    params = event.get('queryStringParameters', {}) or {}
+    note_id = params.get('id')
+    
+    if not note_id:
+        return response(400, {'error': 'Missing note id'})
+    
+    table.delete_item(Key={'id': note_id})
+    return response(200, {'message': f'Note {note_id} deleted'})
+
+def response(status_code, body):
+    return {
+        'statusCode': status_code,
+        'headers': {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*'
+        },
+        'body': json.dumps(body, default=str)
+    }</code></pre>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+                <h4>Create API Gateway</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to <strong>API Gateway Console</strong> &rarr; Create API</li>
+                        <li>Choose <strong>HTTP API</strong> (simpler, cheaper)</li>
+                        <li>Add integration: <strong>Lambda</strong> &rarr; select <code>notes-api</code></li>
+                        <li>Add routes:
+                            <ul>
+                                <li><code>POST /notes</code></li>
+                                <li><code>GET /notes</code></li>
+                                <li><code>DELETE /notes</code></li>
+                            </ul>
+                        </li>
+                        <li>Deploy &rarr; Copy the <strong>Invoke URL</strong></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+                <h4>Test with Postman or curl</h4>
+                <pre><code># Create a note
+curl -X POST https://your-api-id.execute-api.us-east-1.amazonaws.com/notes \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Learn AWS Lambda", "author": "Devesh"}'
+
+# Get all notes
+curl https://your-api-id.execute-api.us-east-1.amazonaws.com/notes
+
+# Delete a note
+curl -X DELETE "https://your-api-id.execute-api.us-east-1.amazonaws.com/notes?id=NOTE_ID"</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-result slide-up">
+        <h3>What You Just Built</h3>
+        <ul>
+            <li>&#9989; A fully serverless REST API</li>
+            <li>&#9989; Auto-scaling from 0 to millions of requests</li>
+            <li>&#9989; No servers to manage, patch, or pay for when idle</li>
+            <li>&#9989; Built-in monitoring via CloudWatch</li>
+            <li>&#9989; Total cost for low traffic: ~$0.00 (free tier)</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ==================== DEMO B ==================== -->
+<section class="content-section alt-bg demo-section" id="demo-b">
+    <div class="section-header slide-up">
+        <span class="section-number demo-b-badge">Demo B</span>
+        <h2>S3 Event Processing</h2>
+    </div>
+    <p class="lead-text slide-up">Automatically process files when uploaded to S3 — triggered by events, zero polling.</p>
+
+    <!-- Architecture -->
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">Demo Architecture</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node user-node">
+                <div class="node-icon">&#128100;</div>
+                <div class="node-label">Upload File</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node s3-node">
+                <div class="node-icon">&#128230;</div>
+                <div class="node-label">S3 Bucket</div>
+                <div class="node-desc">uploads/</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line pulse"></div>
+                <div class="connector-label">Event Trigger</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Process & Log</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB</div>
+                <div class="node-desc">File Metadata</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="demo-steps slide-up">
+        <h3>Step-by-Step Implementation</h3>
+
+        <div class="demo-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <h4>Create S3 Bucket</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to <strong>S3 Console</strong> &rarr; Create Bucket</li>
+                        <li>Bucket name: <code>serverless-demo-uploads-[your-name]</code></li>
+                        <li>Region: <strong>us-east-1</strong></li>
+                        <li>Keep defaults &rarr; Create</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <h4>Create DynamoDB Table for Metadata</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Table name: <code>file-metadata</code></li>
+                        <li>Partition key: <code>file_key</code> (String)</li>
+                        <li>On-demand capacity</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <h4>Create Lambda Function</h4>
+                <pre><code>import json
+import boto3
+from datetime import datetime
+import urllib.parse
+
+s3 = boto3.client('s3')
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('file-metadata')
+
+def lambda_handler(event, context):
+    """
+    Triggered automatically when a file is uploaded to S3.
+    The 'event' contains S3 bucket name and object key.
+    """
+    for record in event['Records']:
+        # Extract file information from S3 event
+        bucket = record['s3']['bucket']['name']
+        key = urllib.parse.unquote_plus(record['s3']['object']['key'])
+        size = record['s3']['object']['size']
+        event_time = record['eventTime']
+        
+        print(f"Processing file: s3://{bucket}/{key}")
+        print(f"File size: {size} bytes")
+        
+        # Get file metadata from S3
+        head = s3.head_object(Bucket=bucket, Key=key)
+        content_type = head.get('ContentType', 'unknown')
+        
+        # Store metadata in DynamoDB
+        table.put_item(Item={
+            'file_key': key,
+            'bucket': bucket,
+            'size_bytes': size,
+            'content_type': content_type,
+            'processed_at': datetime.utcnow().isoformat(),
+            'event_time': event_time,
+            'status': 'processed'
+        })
+        
+        print(f"Metadata stored for: {key}")
+    
+    return {
+        'statusCode': 200,
+        'body': json.dumps('Files processed successfully')
+    }</code></pre>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+                <h4>Add S3 Trigger to Lambda</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>In Lambda Console &rarr; <strong>Add Trigger</strong></li>
+                        <li>Select <strong>S3</strong></li>
+                        <li>Choose your bucket: <code>serverless-demo-uploads-[your-name]</code></li>
+                        <li>Event type: <strong>All object create events</strong></li>
+                        <li>Prefix (optional): <code>uploads/</code></li>
+                        <li>Acknowledge recursive invocation warning</li>
+                        <li>Click <strong>Add</strong></li>
+                    </ol>
+                    <div class="warning-box">
+                        <strong>&#9888; Warning:</strong> Never write output to the same bucket/prefix that triggers the Lambda — this creates an infinite loop!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+                <h4>Test: Upload a File</h4>
+                <div class="step-instructions">
+                    <ol>
+                        <li>Go to S3 &rarr; Upload any file to <code>uploads/</code> folder</li>
+                        <li>Check <strong>CloudWatch Logs</strong> to see Lambda execution</li>
+                        <li>Check <strong>DynamoDB</strong> table for stored metadata</li>
+                    </ol>
+                </div>
+                <pre><code># Or upload via CLI
+aws s3 cp test-file.txt s3://serverless-demo-uploads-devesh/uploads/test-file.txt
+
+# Check DynamoDB
+aws dynamodb scan --table-name file-metadata</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-result slide-up">
+        <h3>What You Just Built</h3>
+        <ul>
+            <li>&#9989; Event-driven file processing pipeline</li>
+            <li>&#9989; Automatic trigger — no polling, no cron jobs</li>
+            <li>&#9989; Processes any file type automatically</li>
+            <li>&#9989; Easily extendable: add image resizing, text extraction, virus scanning</li>
+            <li>&#9989; Production-ready pattern used by Netflix, Airbnb, and others</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ==================== DEMO C ==================== -->
+<section class="content-section demo-section" id="demo-c">
+    <div class="section-header slide-up">
+        <span class="section-number demo-c-badge">Demo C</span>
+        <h2>Serverless AI Pipeline</h2>
+    </div>
+    <p class="lead-text slide-up">Build an AI-powered document processing pipeline using S3, Lambda, and Amazon Bedrock.</p>
+
+    <!-- Architecture -->
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">AI Pipeline Architecture</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node user-node">
+                <div class="node-icon">&#128100;</div>
+                <div class="node-label">Upload PDF</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node s3-node">
+                <div class="node-icon">&#128230;</div>
+                <div class="node-label">S3</div>
+                <div class="node-desc">Documents</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line pulse"></div>
+                <div class="connector-label">Trigger</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Extract & Embed</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Invoke Model</div>
+            </div>
+            <div class="arch-node ai-node">
+                <div class="node-icon">&#129302;</div>
+                <div class="node-label">Bedrock</div>
+                <div class="node-desc">Titan Embeddings</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Store</div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB</div>
+                <div class="node-desc">Embeddings + Metadata</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="demo-steps slide-up">
+        <h3>Step-by-Step Implementation</h3>
+
+        <div class="demo-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <h4>Prerequisites</h4>
+                <div class="step-instructions">
+                    <ul>
+                        <li>Enable <strong>Amazon Bedrock</strong> model access in AWS Console</li>
+                        <li>Enable <strong>Amazon Titan Embeddings V2</strong> model</li>
+                        <li>Create S3 bucket: <code>ai-documents-[your-name]</code></li>
+                        <li>Create DynamoDB table: <code>document-embeddings</code> (partition key: <code>doc_id</code>)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <h4>IAM Role Permissions</h4>
+                <div class="step-instructions">
+                    <p>Your Lambda role needs these policies:</p>
+                    <ul>
+                        <li><code>AWSLambdaBasicExecutionRole</code></li>
+                        <li><code>AmazonS3ReadOnlyAccess</code></li>
+                        <li><code>AmazonDynamoDBFullAccess</code></li>
+                        <li><code>AmazonBedrockFullAccess</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <h4>Lambda Function — AI Processing</h4>
+                <pre><code>import json
+import boto3
+import uuid
+from datetime import datetime
+
+s3 = boto3.client('s3')
+bedrock = boto3.client('bedrock-runtime', region_name='us-east-1')
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('document-embeddings')
+
+def lambda_handler(event, context):
+    """
+    Triggered when a document is uploaded to S3.
+    Extracts text content, generates embeddings using Bedrock,
+    and stores them in DynamoDB.
+    """
+    for record in event['Records']:
+        bucket = record['s3']['bucket']['name']
+        key = record['s3']['object']['key']
+        
+        print(f"Processing document: s3://{bucket}/{key}")
+        
+        # Step 1: Read file content from S3
+        response = s3.get_object(Bucket=bucket, Key=key)
+        content = response['Body'].read().decode('utf-8')
+        
+        # Step 2: Chunk the text (simple chunking for demo)
+        chunks = chunk_text(content, chunk_size=500)
+        print(f"Created {len(chunks)} chunks")
+        
+        # Step 3: Generate embeddings for each chunk
+        for i, chunk in enumerate(chunks):
+            embedding = generate_embedding(chunk)
+            
+            doc_id = f"{key}#chunk_{i}"
+            
+            # Step 4: Store in DynamoDB
+            table.put_item(Item={
+                'doc_id': doc_id,
+                'source_file': key,
+                'chunk_index': i,
+                'text': chunk,
+                'embedding': json.dumps(embedding),
+                'processed_at': datetime.utcnow().isoformat()
+            })
+            
+            print(f"Stored embedding for chunk {i}")
+    
+    return {'statusCode': 200, 'body': 'Document processed'}
+
+def chunk_text(text, chunk_size=500):
+    """Split text into overlapping chunks."""
+    words = text.split()
+    chunks = []
+    for i in range(0, len(words), chunk_size):
+        chunk = ' '.join(words[i:i + chunk_size])
+        if chunk:
+            chunks.append(chunk)
+    return chunks
+
+def generate_embedding(text):
+    """Call Amazon Bedrock Titan Embeddings model."""
+    response = bedrock.invoke_model(
+        modelId='amazon.titan-embed-text-v2:0',
+        contentType='application/json',
+        accept='application/json',
+        body=json.dumps({
+            'inputText': text
+        })
+    )
+    
+    result = json.loads(response['body'].read())
+    return result['embedding']  # Returns a list of floats</code></pre>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+                <h4>Configure Lambda Settings</h4>
+                <div class="step-instructions">
+                    <ul>
+                        <li><strong>Memory:</strong> 512 MB (Bedrock calls need more memory)</li>
+                        <li><strong>Timeout:</strong> 5 minutes (document processing takes time)</li>
+                        <li>Add <strong>S3 trigger</strong> from your documents bucket</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+                <h4>Test the Pipeline</h4>
+                <pre><code># Upload a text document
+echo "This is a sample document about AWS serverless services. 
+Lambda is an event-driven compute service. 
+DynamoDB provides single-digit millisecond latency.
+API Gateway manages your APIs at any scale." > sample.txt
+
+aws s3 cp sample.txt s3://ai-documents-devesh/documents/sample.txt
+
+# Check CloudWatch Logs for processing output
+# Check DynamoDB for stored embeddings
+aws dynamodb scan --table-name document-embeddings \
+    --select COUNT</code></pre>
+            </div>
+        </div>
+
+        <div class="demo-step">
+            <div class="step-number">6</div>
+            <div class="step-content">
+                <h4>Query Lambda (Optional — For RAG Demo)</h4>
+                <p>Create a second Lambda that queries the embeddings:</p>
+                <pre><code>import json
+import boto3
+
+bedrock = boto3.client('bedrock-runtime', region_name='us-east-1')
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('document-embeddings')
+
+def lambda_handler(event, context):
+    """
+    Takes a user question, generates embedding,
+    finds similar documents, and generates an answer.
+    """
+    body = json.loads(event.get('body', '{}'))
+    question = body.get('question', '')
+    
+    # Step 1: Generate embedding for the question
+    question_embedding = generate_embedding(question)
+    
+    # Step 2: Scan documents (in production, use a vector DB!)
+    response = table.scan()
+    documents = response.get('Items', [])
+    
+    # Step 3: Find most relevant chunks (cosine similarity)
+    relevant_chunks = find_relevant(question_embedding, documents, top_k=3)
+    
+    # Step 4: Build context and call Bedrock LLM
+    context = "\n".join([chunk['text'] for chunk in relevant_chunks])
+    
+    answer = call_llm(question, context)
+    
+    return {
+        'statusCode': 200,
+        'body': json.dumps({
+            'question': question,
+            'answer': answer,
+            'sources': [c['source_file'] for c in relevant_chunks]
+        })
+    }</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-result slide-up">
+        <h3>What You Just Built</h3>
+        <ul>
+            <li>&#9989; Fully serverless AI document processing pipeline</li>
+            <li>&#9989; Automatic embedding generation on file upload</li>
+            <li>&#9989; Foundation for RAG (Retrieval Augmented Generation) chatbots</li>
+            <li>&#9989; Scales to thousands of documents automatically</li>
+            <li>&#9989; Same architecture used by enterprise AI products</li>
+        </ul>
+    </div>
+</section>
+
+<!-- Demo Comparison -->
+<section class="content-section alt-bg">
+    <div class="section-header slide-up">
+        <h2>Demo Comparison</h2>
+    </div>
+    <div class="comparison-table slide-up">
+        <table>
+            <thead>
+                <tr>
+                    <th>Aspect</th>
+                    <th>Demo A: REST API</th>
+                    <th>Demo B: S3 Events</th>
+                    <th>Demo C: AI Pipeline</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Trigger</td>
+                    <td>HTTP Request</td>
+                    <td>S3 Upload Event</td>
+                    <td>S3 Upload Event</td>
+                </tr>
+                <tr>
+                    <td>Pattern</td>
+                    <td>Synchronous API</td>
+                    <td>Async Event Processing</td>
+                    <td>Async AI Processing</td>
+                </tr>
+                <tr>
+                    <td>Complexity</td>
+                    <td>Beginner</td>
+                    <td>Intermediate</td>
+                    <td>Advanced</td>
+                </tr>
+                <tr>
+                    <td>Services</td>
+                    <td>3 (API GW, Lambda, DDB)</td>
+                    <td>3 (S3, Lambda, DDB)</td>
+                    <td>4 (S3, Lambda, Bedrock, DDB)</td>
+                </tr>
+                <tr>
+                    <td>Real-world use</td>
+                    <td>Backend APIs</td>
+                    <td>File processing</td>
+                    <td>AI chatbots, search</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="center-action slide-up">
+        <a href="best-practices.html" class="btn btn-primary">Best Practices & Pitfalls &rarr;</a>
+    </div>
+</section>
+
+<footer>
+    <p>AWS Serverless Session &mdash; Internal Technical Session</p>
+    <div class="footer-nav">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

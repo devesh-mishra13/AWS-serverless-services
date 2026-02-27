@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS Serverless Session</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="aws-logo">&#9729;</span> AWS Serverless Session
+    </div>
+    <div class="nav-links">
+        <a href="index.html" class="active">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero" id="hero">
+    <div class="hero-particles"></div>
+    <div class="hero-content fade-in">
+        <!-- <span class="badge">45-Minute Technical Session</span> -->
+        <h1>Serverless Services on AWS</h1>
+        <p class="hero-sub">From Compute to AI Pipelines — A Deep Dive into 12 Core Services</p>
+        <div class="hero-buttons">
+            <a href="services.html" class="btn btn-primary">Explore Services</a>
+            <a href="demos.html" class="btn btn-outline">View Demos</a>
+        </div>
+    </div>
+</section>
+
+<!-- What is Serverless -->
+<section class="content-section" id="what">
+    <div class="section-header slide-up">
+        <span class="section-number">01</span>
+        <h2>What is Serverless?</h2>
+    </div>
+    <div class="two-column slide-up">
+        <div class="column">
+            <p class="lead-text">
+                Serverless is a cloud computing model where you run applications without managing servers.
+The cloud provider handles infrastructure, scaling, availability, and maintenance.
+            </p>
+            <p>
+                <strong>"Serverless" doesn't mean there are no servers</strong> — it means <em>you</em> don't have to 
+                think about them. You don't buy servers, you don't install software on them, you don't fix them 
+                when they break. AWS handles all of that behind the scenes.
+            </p>
+            <p>
+                Think of it like electricity in your home — you just flip the switch (run your code), and the 
+                power company (AWS) handles everything else. You only pay for what you use.
+            </p>
+        </div>
+        <div class="column">
+            <div class="flow-diagram">
+                <div class="flow-box accent-blue">&#128241; Something happens<br><small>(user clicks a button, file uploaded, timer fires)</small></div>
+                <div class="flow-arrow">&#8595;</div>
+                <div class="flow-box accent-orange">&#128682; AWS receives the event</div>
+                <div class="flow-arrow">&#8595;</div>
+                <div class="flow-box accent-green">&#9889; Your code runs automatically</div>
+                <div class="flow-arrow">&#8595;</div>
+                <div class="flow-box accent-purple">&#128190; Does its job (save data, send email, etc.)</div>
+                <div class="flow-arrow">&#8595;</div>
+                <div class="flow-box accent-teal">&#128164; Goes back to sleep (no cost when idle)</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Why Serverless -->
+<section class="content-section alt-bg" id="why">
+    <div class="section-header slide-up">
+        <span class="section-number">02</span>
+        <h2>Why Serverless?</h2>
+    </div>
+    <div class="cards-grid slide-up">
+        <div class="feature-card">
+            <div class="card-icon">&#128295;</div>
+            <h3>Zero Server Management</h3>
+            <p>No patching, no provisioning, no capacity planning. AWS handles all infrastructure.</p>
+        </div>
+        <div class="feature-card">
+            <div class="card-icon">&#128200;</div>
+            <h3>Auto Scaling</h3>
+            <p>Scales from zero to thousands of concurrent requests automatically.</p>
+        </div>
+        <div class="feature-card">
+            <div class="card-icon">&#128176;</div>
+            <h3>Pay-Per-Use</h3>
+            <p>You only pay for actual compute time consumed — no idle costs.</p>
+        </div>
+        <div class="feature-card">
+            <div class="card-icon">&#9889;</div>
+            <h3>Event-Driven</h3>
+            <p>Functions execute in response to events — HTTP requests, file uploads, messages, schedules.</p>
+        </div>
+        <div class="feature-card">
+            <div class="card-icon">&#128274;</div>
+            <h3>Built-in Security</h3>
+            <p>IAM integration, encryption at rest/transit, VPC support out of the box.</p>
+        </div>
+        <div class="feature-card">
+            <div class="card-icon">&#127757;</div>
+            <h3>High Availability</h3>
+            <p>Multi-AZ by default. Built-in fault tolerance and disaster recovery.</p>
+        </div>
+    </div>
+</section>
+
+<!-- When to Use / Not Use -->
+<section class="content-section" id="when">
+    <div class="section-header slide-up">
+        <span class="section-number">03</span>
+        <h2>When to Use & When Not to Use</h2>
+    </div>
+    <div class="two-column slide-up">
+        <div class="column">
+            <div class="use-card use-yes">
+                <h3>&#9989; When to Use</h3>
+                <ul>
+                    <li>REST APIs & Microservices</li>
+                    <li>File processing (images, PDFs, ETL)</li>
+                    <li>Scheduled jobs & automation</li>
+                    <li>Real-time data processing</li>
+                    <li>AI/ML inference pipelines</li>
+                    <li>IoT backends</li>
+                    <li>Chatbots & notifications</li>
+                </ul>
+            </div>
+        </div>
+        <div class="column">
+            <div class="use-card use-no">
+                <h3>&#10060; When Serverless is NOT Ideal</h3>
+                <ul>
+                    <li><strong>Long-running processes (&gt;15 min)</strong> — Lambda has a hard 15-minute limit. Use Fargate or EC2 for longer tasks.</li>
+                    <li><strong>High-performance compute (ML training)</strong> — GPU-heavy workloads like training AI models need dedicated instances, not Lambda.</li>
+                    <li><strong>Stateful real-time gaming engines</strong> — Games need persistent connections and in-memory state that serverless can't maintain.</li>
+                    <li><strong>Ultra-low latency systems</strong> — Cold starts add 100ms–2s delay. If every millisecond counts (e.g., financial trading), use always-on servers.</li>
+                    <li><strong>OS-level access</strong> — Need to install custom software or access the file system? Serverless doesn't give you that.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Serverless vs Traditional -->
+<section class="content-section alt-bg" id="compare">
+    <div class="section-header slide-up">
+        <span class="section-number">04</span>
+        <h2>Serverless vs Traditional (EC2)</h2>
+    </div>
+    <p class="lead-text slide-up" style="max-width:800px;margin:0 auto 30px;text-align:center;">
+        Think of <strong>EC2</strong> like owning a car — you buy it, maintain it, and pay for it even when it's parked. 
+        <strong>Serverless</strong> is like taking a taxi — you only pay for the ride, and someone else handles the car.
+    </p>
+    <div class="comparison-table slide-up">
+        <table>
+            <thead>
+                <tr>
+                    <th>What You're Comparing</th>
+                    <th>&#128187; Traditional (EC2)</th>
+                    <th>&#9889; Serverless (Lambda)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Who manages the server?</td><td>You do — install OS, apply patches, monitor health</td><td>AWS does everything — you just upload your code</td></tr>
+                <tr><td>How does it handle more traffic?</td><td>You set up auto-scaling rules manually</td><td>Scales automatically — from 1 to 10,000 requests instantly</td></tr>
+                <tr><td>How do you pay?</td><td>Pay per hour/second the server is running (even if idle)</td><td>Pay only when your code actually runs (per request)</td></tr>
+                <tr><td>How fast to deploy?</td><td>Launch instance, install dependencies, configure — takes minutes</td><td>Upload code &rarr; ready in seconds</td></tr>
+                <tr><td>Cold start delay?</td><td>No cold start — server is always running</td><td>First request may take ~100ms–2s to warm up</td></tr>
+                <tr><td>How long can code run?</td><td>No limit — runs as long as you want</td><td>Max 15 minutes per execution</td></tr>
+                <tr><td>Can you access the operating system?</td><td>Yes — full control of the OS, files, network</td><td>No — you only interact through your function code</td></tr>
+                <tr><td>Maintenance work?</td><td>You must apply security patches, update software</td><td>Zero maintenance — AWS handles it all</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="info-box slide-up" style="max-width:800px;margin:20px auto 0;">
+        <p><strong>&#128161; Bottom line:</strong> Use <strong>Serverless</strong> when you want to move fast, pay less, and not worry about infrastructure. Use <strong>EC2</strong> when you need full control, long-running processes, or specific OS-level requirements.</p>
+    </div>
+</section>
+
+<!-- Today's Coverage -->
+<section class="content-section" id="agenda">
+    <div class="section-header slide-up">
+        <span class="section-number">05</span>
+        <h2>Today's Session Agenda</h2>
+    </div>
+    <div class="timeline slide-up">
+        <div class="timeline-item">
+            <!-- <div class="timeline-time">0 – 5 min</div> -->
+            <div class="timeline-content">
+                <h3>Introduction</h3>
+                <p>What is serverless, why it matters, when to use</p>
+            </div>
+        </div>
+        <div class="timeline-item">
+            <!-- <div class="timeline-time">5 – 20 min</div> -->
+            <div class="timeline-content">
+                <h3>12 AWS Serverless Services</h3>
+                <p>Lambda, Fargate, DynamoDB, Aurora, SNS, SQS, CloudWatch, QuickSight, Step Functions, API Gateway, Cognito, KMS</p>
+            </div>
+        </div>
+        <div class="timeline-item">
+            <!-- <div class="timeline-time">20 – 30 min</div> -->
+            <div class="timeline-content">
+                <h3>Architecture Patterns</h3>
+                <p>REST API, Event Processing, Microservices, AI Pipeline, Full App Architecture</p>
+            </div>
+        </div>
+        <div class="timeline-item">
+            <!-- <div class="timeline-time">30 – 40 min</div> -->
+            <div class="timeline-content">
+                <h3>Live Implementations</h3>
+                <p>Demo A: Lambda + API Gateway + DynamoDB<br>Demo B: S3 Trigger Processing<br>Demo C: AI Pipeline with Bedrock</p>
+            </div>
+        </div>
+        <div class="timeline-item">
+            <!-- <div class="timeline-time">40 – 45 min</div> -->
+            <div class="timeline-content">
+                <h3>Best Practices & Q&A</h3>
+                <p>Performance, security, cost optimization, common pitfalls</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Preview -->
+<section class="content-section alt-bg" id="services-preview">
+    <div class="section-header slide-up">
+        <span class="section-number">06</span>
+        <h2>12 Serverless Services We'll Cover</h2>
+    </div>
+    <div class="services-grid slide-up">
+        <a href="services.html#lambda" class="service-preview-card"><span class="svc-num">1</span> AWS Lambda</a>
+        <a href="services.html#fargate" class="service-preview-card"><span class="svc-num">2</span> AWS Fargate</a>
+        <a href="services.html#dynamodb" class="service-preview-card"><span class="svc-num">3</span> DynamoDB</a>
+        <a href="services.html#aurora" class="service-preview-card"><span class="svc-num">4</span> Aurora Serverless</a>
+        <a href="services.html#sns" class="service-preview-card"><span class="svc-num">5</span> Amazon SNS</a>
+        <a href="services.html#sqs" class="service-preview-card"><span class="svc-num">6</span> Amazon SQS</a>
+        <a href="services.html#cloudwatch" class="service-preview-card"><span class="svc-num">7</span> CloudWatch</a>
+        <a href="services.html#quicksight" class="service-preview-card"><span class="svc-num">8</span> QuickSight</a>
+        <a href="services.html#stepfunctions" class="service-preview-card"><span class="svc-num">9</span> Step Functions</a>
+        <a href="services.html#apigateway" class="service-preview-card"><span class="svc-num">10</span> API Gateway</a>
+        <a href="services.html#cognito" class="service-preview-card"><span class="svc-num">11</span> Cognito</a>
+        <a href="services.html#kms" class="service-preview-card"><span class="svc-num">12</span> AWS KMS</a>
+    </div>
+    <div class="center-action slide-up">
+        <a href="services.html" class="btn btn-primary">Deep Dive into All Services &rarr;</a>
+    </div>
+</section>
+
+<footer>
+    <p>AWS Serverless Session &mdash; Internal Technical Session</p>
+    <div class="footer-nav">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

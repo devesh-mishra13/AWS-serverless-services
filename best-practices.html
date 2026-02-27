@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Best Practices & Pitfalls</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="aws-logo">&#9729;</span> AWS Serverless Session
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html" class="active">Best Practices</a>
+    </div>
+</nav>
+
+<!-- Header -->
+<section class="page-header best-header">
+    <h1>Best Practices & Quick Quiz</h1>
+    <p>Essential tips, common mistakes to avoid, and test your serverless knowledge</p>
+</section>
+
+<!-- ==================== DO's — SIMPLE TIPS ==================== -->
+<section class="content-section" id="tips">
+    <div class="section-header slide-up">
+        <span class="section-number">01</span>
+        <h2>Essential Tips</h2>
+    </div>
+
+    <div class="best-practices-grid slide-up">
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#9889;</div>
+            <h3>Initialize Outside the Handler</h3>
+            <p>Put database connections and SDK clients <strong>outside</strong> your Lambda handler function. They get reused across calls &mdash; making subsequent invocations much faster.</p>
+            <pre><code># GOOD — runs once, reused on warm starts
+import boto3
+table = boto3.resource('dynamodb').Table('Users')
+
+def handler(event, context):
+    return table.get_item(Key={'id': '123'})</code></pre>
+        </div>
+
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#128230;</div>
+            <h3>Keep Packages Small</h3>
+            <p>Smaller code = faster cold starts. Only include the libraries you actually use. Remove test files, docs, and examples before deploying.</p>
+        </div>
+
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#128176;</div>
+            <h3>Use HTTP API (Not REST API)</h3>
+            <p>API Gateway HTTP APIs are up to <strong>71% cheaper</strong> and faster. Only pick REST API if you specifically need caching, WAF, or API key management.</p>
+        </div>
+
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#128274;</div>
+            <h3>Least Privilege Permissions</h3>
+            <p>Each Lambda should only have the exact permissions it needs &mdash; never use <code>*</code> wildcard permissions in production. If it only reads from one table, only allow that.</p>
+        </div>
+
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#128273;</div>
+            <h3>Never Hardcode Secrets</h3>
+            <p>API keys, passwords, tokens &mdash; store them in <strong>AWS Secrets Manager</strong> or <strong>SSM Parameter Store</strong>, not in your code. KMS encrypts them automatically.</p>
+        </div>
+
+        <div class="bp-card bp-do">
+            <div class="bp-icon">&#128200;</div>
+            <h3>Set Up CloudWatch Alarms</h3>
+            <p>Create alarms for errors and slow responses from day one. If your Lambda starts failing, you want to know immediately &mdash; not when a user reports it.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== DON'Ts — COMMON PITFALLS ==================== -->
+<section class="content-section alt-bg" id="pitfalls">
+    <div class="section-header slide-up">
+        <span class="section-number">02</span>
+        <h2>Common Mistakes to Avoid</h2>
+    </div>
+
+    <div class="pitfalls-grid slide-up">
+        <div class="pitfall-card">
+            <div class="pitfall-icon">&#9888;&#65039;</div>
+            <h3>Accidentally Creating Infinite Loops</h3>
+            <p><strong>What happens:</strong> Lambda writes to S3, which triggers the same Lambda again &rarr; infinite loop &rarr; huge bill.</p>
+            <p><strong>Fix:</strong> Use different source/destination buckets, or different prefixes. Enable Lambda's recursive loop detection.</p>
+        </div>
+
+        <div class="pitfall-card">
+            <div class="pitfall-icon">&#9888;&#65039;</div>
+            <h3>Ignoring Cold Starts</h3>
+            <p><strong>What happens:</strong> First request takes 1-5 seconds because AWS is setting up your container.</p>
+            <p><strong>Fix:</strong> Keep packages small, avoid unnecessary VPC placement, and use provisioned concurrency for user-facing APIs.</p>
+        </div>
+
+        <div class="pitfall-card">
+            <div class="pitfall-icon">&#9888;&#65039;</div>
+            <h3>Forgetting the Timeout</h3>
+            <p><strong>What happens:</strong> Default Lambda timeout is 3 seconds. If your function takes longer, it silently fails.</p>
+            <p><strong>Fix:</strong> Set an appropriate timeout (up to 15 min). If your job needs longer, use Fargate or Step Functions instead.</p>
+        </div>
+
+        <div class="pitfall-card">
+            <div class="pitfall-icon">&#9888;&#65039;</div>
+            <h3>Overly Verbose Logging</h3>
+            <p><strong>What happens:</strong> Logging every request detail in production &rarr; CloudWatch Logs bill skyrockets.</p>
+            <p><strong>Fix:</strong> Use log levels (DEBUG for dev, ERROR/WARN for production). Set log retention policies.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== INTERACTIVE QUIZ ==================== -->
+<section class="content-section" id="quiz">
+    <div class="section-header slide-up">
+        <span class="section-number">03</span>
+        <h2>&#127919; Test Your Knowledge</h2>
+    </div>
+
+    <div class="quiz-container slide-up">
+        <div class="quiz-progress">
+            <div class="quiz-progress-bar" id="quizProgressBar"></div>
+        </div>
+        <div class="quiz-score-header">
+            <span id="quizQuestionCount">Question 1 of 8</span>
+            <span id="quizScore">Score: 0</span>
+        </div>
+
+        <div class="quiz-card" id="quizCard">
+            <div class="quiz-question" id="quizQuestion"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-feedback" id="quizFeedback"></div>
+            <button class="btn btn-primary quiz-next-btn" id="quizNextBtn" style="display:none;">Next Question &rarr;</button>
+        </div>
+
+        <!-- Final results card (hidden initially) -->
+        <div class="quiz-results" id="quizResults" style="display:none;">
+            <div class="quiz-results-icon" id="quizResultsIcon"></div>
+            <h3 id="quizResultsTitle"></h3>
+            <p id="quizResultsMessage"></p>
+            <div class="quiz-results-score" id="quizResultsScore"></div>
+            <button class="btn btn-primary" id="quizRestartBtn">Try Again</button>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== KEY TAKEAWAYS ==================== -->
+<section class="content-section alt-bg" id="takeaways">
+    <div class="section-header slide-up">
+        <span class="section-number">04</span>
+        <h2>Key Takeaways</h2>
+    </div>
+
+    <div class="takeaways-grid slide-up">
+        <div class="takeaway-card">
+            <div class="takeaway-num">1</div>
+            <h3>Serverless = managed services, not just Lambda</h3>
+            <p>DynamoDB, SQS, SNS, API Gateway &mdash; they all scale automatically and require zero server management.</p>
+        </div>
+        <div class="takeaway-card">
+            <div class="takeaway-num">2</div>
+            <h3>Think in events</h3>
+            <p>Design around events: file uploaded &rarr; process it. Message arrives &rarr; handle it. API called &rarr; respond. Let events drive your app.</p>
+        </div>
+        <div class="takeaway-card">
+            <div class="takeaway-num">3</div>
+            <h3>Start simple, add as you grow</h3>
+            <p>Begin with API Gateway + Lambda + DynamoDB. Add Cognito for auth, SNS/SQS for messaging, CloudWatch for monitoring &mdash; as needed.</p>
+        </div>
+        <div class="takeaway-card">
+            <div class="takeaway-num">4</div>
+            <h3>Security & monitoring from day one</h3>
+            <p>Least privilege IAM, encrypt everything, set up CloudWatch alarms before going to production. Don't bolt it on later.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== Q&A ==================== -->
+<section class="content-section qa-section" id="qa">
+    <div class="section-header slide-up">
+        <h2>Thank You!</h2>
+    </div>
+    <div class="qa-content slide-up">
+        <div class="qa-icon">&#128172;</div>
+        <h3>Questions & Discussion</h3>
+        <div class="discussion-prompts">
+            <div class="prompt-card">
+                <p>&#128161; Where could serverless fit in your current projects?</p>
+            </div>
+            <div class="prompt-card">
+                <p>&#128161; Which of the 12 services is most relevant to your team?</p>
+            </div>
+            <div class="prompt-card">
+                <p>&#128161; What challenges do you see in adopting serverless?</p>
+            </div>
+        </div>
+
+        <div class="resources-section">
+            <h3>Resources for Further Learning</h3>
+            <ul>
+                <li><strong>AWS Serverless Land:</strong> serverlessland.com</li>
+                <li><strong>AWS Well-Architected Serverless Lens:</strong> docs.aws.amazon.com/wellarchitected</li>
+                <li><strong>AWS Free Tier:</strong> aws.amazon.com/free (Lambda: 1M requests/month free)</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>AWS Serverless Session &mdash; Internal Technical Session</p>
+    <div class="footer-nav">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

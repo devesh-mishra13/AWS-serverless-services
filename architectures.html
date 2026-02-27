@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serverless Architecture Patterns</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="aws-logo">&#9729;</span> AWS Serverless Session
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html" class="active">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</nav>
+
+<!-- Header -->
+<section class="page-header">
+    <h1>Serverless Architecture Patterns</h1>
+    <p>Five real-world patterns explained step by step — understand how services connect to build real applications</p>
+</section>
+
+<!-- ==================== PATTERN 1: REST API ==================== -->
+<section class="content-section" id="pattern-rest">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 1</span>
+        <h2>Serverless REST API</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>What this pattern does:</strong> Build a backend API that your website or mobile app calls — 
+        like GET /users or POST /orders. No servers to manage, costs almost nothing at low traffic, 
+        and scales to millions of requests automatically.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">How a User Request Flows Through the System</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node client-node">
+                <div class="node-icon">&#128241;</div>
+                <div class="node-label">Client</div>
+                <div class="node-desc">A user's browser, mobile app, or Postman sends an HTTP request (e.g., GET /users)</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">HTTPS request</div>
+            </div>
+            <div class="arch-node gateway-node">
+                <div class="node-icon">&#128682;</div>
+                <div class="node-label">API Gateway</div>
+                <div class="node-desc">The "front door" — checks authentication, validates the request, and routes it to the correct Lambda function</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Invokes Lambda</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Your code runs here — processes the request, applies business rules, and talks to the database</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Read / Write data</div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB</div>
+                <div class="node-desc">Stores and retrieves data — user profiles, orders, products — whatever your app needs</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="two-column slide-up">
+        <div class="column">
+            <h3>Step-by-Step Walkthrough</h3>
+            <ol>
+                <li><strong>User action:</strong> A user clicks "Load Profile" on your website.</li>
+                <li><strong>HTTP request</strong> is sent: <code>GET /users/123</code>.</li>
+                <li><strong>API Gateway</strong> receives the request. It checks: is the user logged in? Is this a valid endpoint? Are they within rate limits?</li>
+                <li><strong>API Gateway routes</strong> the request to your Lambda function for users.</li>
+                <li><strong>Lambda wakes up</strong>, reads the event data, and calls DynamoDB: "Give me user 123."</li>
+                <li><strong>DynamoDB returns</strong> the user data in milliseconds.</li>
+                <li><strong>Lambda formats</strong> the response (JSON) and sends it back.</li>
+                <li><strong>API Gateway</strong> passes the response to the user's browser.</li>
+            </ol>
+        </div>
+        <div class="column">
+            <h3>Why This Pattern is Popular</h3>
+            <ul>
+                <li><strong>Zero servers:</strong> No EC2 instances, no containers — nothing to manage</li>
+                <li><strong>Pay per request:</strong> 1 million requests/month costs about $3. Compare that to $50+/month for a small EC2 instance running 24/7</li>
+                <li><strong>Auto-scales:</strong> Handles 1 request/day or 10,000/second without any configuration</li>
+                <li><strong>Fast to build:</strong> Write one Lambda function, create an API Gateway endpoint, done</li>
+            </ul>
+            <h3>Services Used</h3>
+            <div class="service-tags">
+                <span class="tag">API Gateway</span>
+                <span class="tag">Lambda</span>
+                <span class="tag">DynamoDB</span>
+                <span class="tag">Cognito</span>
+                <span class="tag">CloudWatch</span>
+            </div>
+            <h3>Real-World Examples</h3>
+            <ul>
+                <li>Backend API for a web application</li>
+                <li>Mobile app backend</li>
+                <li>Webhook receiver (e.g., from Stripe, GitHub)</li>
+                <li>Any CRUD application (Create, Read, Update, Delete)</li>
+            </ul>
+        </div>
+    </div>
+
+    <h3 class="slide-up">Adding User Login (Authentication)</h3>
+    <p class="slide-up">To secure your API so only logged-in users can access it, add <strong>Cognito</strong> in front:</p>
+    <div class="architecture-visual slide-up">
+        <div class="arch-flow-visual">
+            <div class="arch-node client-node">
+                <div class="node-icon">&#128241;</div>
+                <div class="node-label">Client</div>
+                <div class="node-desc">User enters email + password</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Login</div>
+            </div>
+            <div class="arch-node cognito-node">
+                <div class="node-icon">&#128100;</div>
+                <div class="node-label">Cognito</div>
+                <div class="node-desc">Verifies identity, returns a JWT token (a signed proof of login)</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Token in every request</div>
+            </div>
+            <div class="arch-node gateway-node">
+                <div class="node-icon">&#128682;</div>
+                <div class="node-label">API Gateway</div>
+                <div class="node-desc">Checks the token. Valid? Allow. Invalid? Reject with 401 error.</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Processes request knowing who the user is</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== PATTERN 2: EVENT PROCESSING ==================== -->
+<section class="content-section alt-bg" id="pattern-event">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 2</span>
+        <h2>S3 Event-Driven Processing</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>What this pattern does:</strong> Automatically process files the moment they're uploaded — 
+        like resizing images, scanning documents, or transforming CSV data. No polling, no cron jobs — 
+        the file upload itself triggers the processing.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">What Happens When a File is Uploaded</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node user-node">
+                <div class="node-icon">&#128100;</div>
+                <div class="node-label">User Uploads File</div>
+                <div class="node-desc">A user uploads a photo, PDF, CSV, or any file through your app</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">File saved to S3</div>
+            </div>
+            <div class="arch-node s3-node">
+                <div class="node-icon">&#128230;</div>
+                <div class="node-label">S3 Bucket</div>
+                <div class="node-desc">File is stored. S3 automatically fires an "ObjectCreated" event — like ringing a bell when a file arrives</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line pulse"></div>
+                <div class="connector-label">Event triggers Lambda</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Wakes up, downloads the file, processes it (resize, extract text, convert format, etc.)</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Save results</div>
+            </div>
+            <div class="arch-node db-node">
+                <div class="node-icon">&#128190;</div>
+                <div class="node-label">DynamoDB / S3</div>
+                <div class="node-desc">Store metadata in DynamoDB, processed file in another S3 bucket</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="two-column slide-up">
+        <div class="column">
+            <h3>Step-by-Step Walkthrough</h3>
+            <ol>
+                <li><strong>User uploads</strong> a profile photo through your website.</li>
+                <li>The photo is saved to an <strong>S3 bucket</strong> (e.g., <code>uploads/photo.jpg</code>).</li>
+                <li>S3 detects the new file and <strong>fires an event notification</strong> that includes the bucket name and file path.</li>
+                <li><strong>Lambda is triggered</strong> automatically — it receives the event with the file location.</li>
+                <li>Lambda <strong>downloads the photo</strong>, creates a thumbnail (300x300), and maybe strips EXIF data.</li>
+                <li>Lambda <strong>saves the thumbnail</strong> to another S3 bucket (e.g., <code>thumbnails/photo_thumb.jpg</code>).</li>
+                <li>Lambda <strong>saves metadata</strong> to DynamoDB (file size, upload time, thumbnail URL).</li>
+                <li><strong>CloudWatch</strong> logs the entire execution for debugging.</li>
+            </ol>
+        </div>
+        <div class="column">
+            <h3>Real-World Use Cases</h3>
+            <ul>
+                <li><strong>Image processing:</strong> Resize photos, create thumbnails, add watermarks</li>
+                <li><strong>PDF processing:</strong> Extract text, convert to different formats</li>
+                <li><strong>Data pipelines (ETL):</strong> Transform CSV/JSON data files as they arrive</li>
+                <li><strong>Video:</strong> Trigger transcoding via AWS MediaConvert</li>
+                <li><strong>Compliance:</strong> Scan uploaded files for sensitive data (credit cards, SSNs)</li>
+                <li><strong>Log processing:</strong> Analyze log files as they're deposited in S3</li>
+            </ul>
+            <div class="service-tags">
+                <span class="tag">S3</span>
+                <span class="tag">Lambda</span>
+                <span class="tag">DynamoDB</span>
+                <span class="tag">CloudWatch</span>
+            </div>
+            <div class="info-box" style="margin-top: 15px;">
+                <p><strong>&#9888; Watch out:</strong> Don't save the processed file back to the <em>same</em> bucket that triggers the Lambda — you'll create an infinite loop! Always use a separate output bucket.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== PATTERN 3: MICROSERVICES ==================== -->
+<section class="content-section" id="pattern-micro">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 3</span>
+        <h2>Async Microservices (SNS + SQS Fan-Out)</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>What this pattern does:</strong> When something important happens (like an order being placed), 
+        multiple services need to respond — payment, inventory, notifications. Instead of one service calling 
+        each one directly (which is fragile), this pattern broadcasts the event and lets each service handle it independently.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">How One Event Triggers Multiple Services Independently</div>
+        <div class="arch-flow-visual-vertical">
+            <div class="arch-row-center">
+                <div class="arch-node gateway-node">
+                    <div class="node-icon">&#128241;</div>
+                    <div class="node-label">Step 1: User Places an Order</div>
+                    <div class="node-desc" style="font-size: 0.75rem;">API Gateway receives POST /orders</div>
+                </div>
+            </div>
+            <div class="arch-arrow-down">&#8595;</div>
+            <div class="arch-row-center">
+                <div class="arch-node lambda-node">
+                    <div class="node-icon">&#9889;</div>
+                    <div class="node-label">Step 2: Order Service (Lambda)</div>
+                    <div class="node-desc" style="font-size: 0.75rem;">Saves order to DB, then publishes an event: "Hey, a new order was placed!"</div>
+                </div>
+            </div>
+            <div class="arch-arrow-down">&#8595; Publishes "OrderPlaced" event</div>
+            <div class="arch-row-center">
+                <div class="arch-node sns-node">
+                    <div class="node-icon">&#128227;</div>
+                    <div class="node-label">Step 3: SNS Topic broadcasts the event</div>
+                    <div class="node-desc" style="font-size: 0.75rem;">One message fans out to all subscribers — like a group announcement</div>
+                </div>
+            </div>
+            <div class="arch-arrow-down">&#8595; Each subscriber gets its own copy</div>
+            <div class="arch-row-spread">
+                <div class="arch-branch">
+                    <div class="arch-node sqs-node">
+                        <div class="node-icon">&#128229;</div>
+                        <div class="node-label">SQS Queue</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Buffers messages safely</div>
+                    </div>
+                    <div class="arch-arrow-down">&#8595;</div>
+                    <div class="arch-node lambda-node-small">
+                        <div class="node-icon">&#128179;</div>
+                        <div class="node-label">Payment Service</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Charges the customer's card</div>
+                    </div>
+                </div>
+                <div class="arch-branch">
+                    <div class="arch-node sqs-node">
+                        <div class="node-icon">&#128229;</div>
+                        <div class="node-label">SQS Queue</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Buffers messages safely</div>
+                    </div>
+                    <div class="arch-arrow-down">&#8595;</div>
+                    <div class="arch-node lambda-node-small">
+                        <div class="node-icon">&#128230;</div>
+                        <div class="node-label">Inventory Service</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Reduces stock count</div>
+                    </div>
+                </div>
+                <div class="arch-branch">
+                    <div class="arch-node sqs-node">
+                        <div class="node-icon">&#128229;</div>
+                        <div class="node-label">SQS Queue</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Buffers messages safely</div>
+                    </div>
+                    <div class="arch-arrow-down">&#8595;</div>
+                    <div class="arch-node lambda-node-small">
+                        <div class="node-icon">&#128231;</div>
+                        <div class="node-label">Email Service</div>
+                        <div class="node-desc" style="font-size: 0.7rem;">Sends order confirmation</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="two-column slide-up">
+        <div class="column">
+            <h3>Why This Pattern is Powerful</h3>
+            <ol>
+                <li><strong>Loose coupling:</strong> The Order Service doesn't know (or care) about Payment, Inventory, or Email services. It just says "an order was placed" — and whoever is listening handles their part.</li>
+                <li><strong>Independent scaling:</strong> If Payment Service is slow, it doesn't slow down Email Service. Each processes at its own speed.</li>
+                <li><strong>Fault tolerance:</strong> If Inventory Service crashes, the message waits in SQS until it recovers. No data is lost.</li>
+                <li><strong>Easy to extend:</strong> Want to add analytics tracking? Just subscribe a new SQS queue + Lambda to the same SNS topic. Zero changes to existing code.</li>
+                <li><strong>Failed messages are saved:</strong> If a message fails processing after retries, it goes to a Dead Letter Queue for investigation.</li>
+            </ol>
+        </div>
+        <div class="column">
+            <h3>Why SQS Sits Between SNS and Lambda</h3>
+            <div class="info-box">
+                <p><strong>Why not just SNS → Lambda directly?</strong></p>
+                <p>You could! But adding SQS in between gives you:</p>
+                <ul>
+                    <li><strong>Buffering:</strong> If 10,000 messages arrive at once, SQS holds them and feeds them to Lambda at a manageable rate</li>
+                    <li><strong>Retries:</strong> If Lambda fails, SQS automatically retries the message</li>
+                    <li><strong>Dead Letter Queue:</strong> Messages that keep failing are moved aside instead of being lost</li>
+                    <li><strong>Backpressure:</strong> SQS prevents your Lambda from being overwhelmed</li>
+                </ul>
+            </div>
+            <div class="service-tags" style="margin-top: 15px;">
+                <span class="tag">SNS</span>
+                <span class="tag">SQS</span>
+                <span class="tag">Lambda</span>
+                <span class="tag">API Gateway</span>
+                <span class="tag">DynamoDB</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== PATTERN 4: ORCHESTRATION (COMMENTED OUT) ====================
+<section class="content-section alt-bg" id="pattern-orchestration">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 4</span>
+        <h2>Workflow Orchestration with Step Functions</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>What this pattern does:</strong> When you have a multi-step process with decisions, waits, 
+        and parallel work (like processing an order), Step Functions coordinates everything in a visual workflow — 
+        with built-in error handling, retries, and a live execution diagram.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">Example: Order Processing Workflow</div>
+        <div class="workflow-diagram">
+            <div class="wf-node wf-start">&#9655; New order comes in</div>
+            <div class="wf-arrow">&#8595;</div>
+            <div class="wf-node wf-task">Step 1: Validate Order<br><small>Lambda checks: Do products exist? Are prices correct? Is the address valid?</small></div>
+            <div class="wf-arrow">&#8595;</div>
+            <div class="wf-node wf-choice">Decision: Is everything in stock?<br><small>Step Functions checks the result and takes a different path depending on the answer</small></div>
+            <div class="wf-branch">
+                <div class="wf-branch-left">
+                    <div class="wf-label">&#9989; YES — In Stock</div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-parallel">
+                        Run these 3 things simultaneously:
+                        <div class="wf-parallel-items">
+                            <span>&#128179; Charge Payment<br><small>Lambda calls Stripe API</small></span>
+                            <span>&#128230; Reserve Stock<br><small>Lambda updates DynamoDB</small></span>
+                            <span>&#128231; Send Email<br><small>SNS sends confirmation</small></span>
+                        </div>
+                    </div>
+                    <div class="wf-arrow">&#8595; All three complete</div>
+                    <div class="wf-node wf-task">Save final order status<br><small>Lambda writes "completed" to DynamoDB</small></div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-success">&#9989; Order Complete!</div>
+                </div>
+                <div class="wf-branch-right">
+                    <div class="wf-label">&#10060; NO — Out of Stock</div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-task">Email the customer<br><small>"Sorry, item is out of stock. We'll notify you when it's back."</small></div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-wait">Wait 24 hours<br><small>Workflow pauses — no cost while waiting! It just resumes tomorrow.</small></div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-task">Check stock again<br><small>Lambda re-checks if item is available now</small></div>
+                    <div class="wf-arrow">&#8595;</div>
+                    <div class="wf-node wf-fail">Cancel or go back to retry</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="two-column slide-up">
+        <div class="column">
+            <h3>Why Not Just Chain Lambda Functions?</h3>
+            <div class="info-box">
+                <p><strong>Without Step Functions:</strong> Lambda A calls Lambda B, which calls Lambda C. If B fails, A doesn't know. You'd need to build retry logic, error handling, and tracking yourself. If the process takes 30 minutes (with a wait), Lambda can't handle it (15 min limit).</p>
+            </div>
+            <div class="info-box success">
+                <p><strong>With Step Functions:</strong>  Each step is independent. Retries are automatic. Errors at any step are caught. Waits cost nothing. You get a visual diagram showing exactly where each execution is. And the whole workflow can run for <strong>up to 1 year</strong>.</p>
+            </div>
+        </div>
+        <div class="column">
+            <h3>When to Use This Pattern</h3>
+            <ul>
+                <li><strong>Order processing:</strong> Validate → pay → ship → notify</li>
+                <li><strong>User onboarding:</strong> Sign up → verify email → create profile → send welcome message</li>
+                <li><strong>Data pipelines:</strong> Extract → transform → validate → load</li>
+                <li><strong>Approval workflows:</strong> Submit → manager reviews → approved/rejected</li>
+                <li><strong>ML model training:</strong> Prepare data → train → evaluate → deploy</li>
+            </ul>
+            <div class="service-tags" style="margin-top: 15px;">
+                <span class="tag">Step Functions</span>
+                <span class="tag">Lambda</span>
+                <span class="tag">SNS</span>
+                <span class="tag">DynamoDB</span>
+            </div>
+        </div>
+    </div>
+</section>
+-->
+
+<!-- ==================== PATTERN 4: AI PIPELINE ==================== -->
+<section class="content-section" id="pattern-ai">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 4</span>
+        <h2>Serverless AI/ML Pipeline</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>What this pattern does:</strong> Upload documents, automatically extract their content, 
+        turn them into AI-searchable knowledge, and let users ask questions about them in natural language. 
+        This is the architecture behind AI chatbots that can answer questions from your company's documents.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">Part 1: Ingesting Documents (Building the Knowledge Base)</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node user-node">
+                <div class="node-icon">&#128196;</div>
+                <div class="node-label">Upload Document</div>
+                <div class="node-desc">User uploads a PDF, Word doc, or text file — the company knowledge you want the AI to learn</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Save to S3</div>
+            </div>
+            <div class="arch-node s3-node">
+                <div class="node-icon">&#128230;</div>
+                <div class="node-label">S3 Bucket</div>
+                <div class="node-desc">Stores the original document. Triggers Lambda automatically when a file arrives.</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line pulse"></div>
+                <div class="connector-label">Triggers processing</div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda</div>
+                <div class="node-desc">Extracts text from the document, breaks it into smaller chunks (paragraphs), and prepares them for AI</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Generate embeddings</div>
+            </div>
+            <div class="arch-node ai-node">
+                <div class="node-icon">&#129302;</div>
+                <div class="node-label">AWS Bedrock</div>
+                <div class="node-desc">Converts text into "embeddings" — mathematical representations that AI can search and compare</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Store for searching</div>
+            </div>
+            <div class="arch-node vector-node">
+                <div class="node-icon">&#128200;</div>
+                <div class="node-label">Vector Database</div>
+                <div class="node-desc">Stores the embeddings so they can be searched by meaning (not just keywords)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="architecture-visual slide-up" style="margin-top: 30px;">
+        <div class="arch-title">Part 2: Answering Questions (RAG — Retrieval Augmented Generation)</div>
+        <div class="arch-flow-visual">
+            <div class="arch-node user-node">
+                <div class="node-icon">&#128172;</div>
+                <div class="node-label">User Asks a Question</div>
+                <div class="node-desc">"What is our company's vacation policy?"</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node gateway-node">
+                <div class="node-icon">&#128682;</div>
+                <div class="node-label">API Gateway</div>
+                <div class="node-desc">Routes the question to the backend</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+            </div>
+            <div class="arch-node lambda-node">
+                <div class="node-icon">&#9889;</div>
+                <div class="node-label">Lambda (Orchestrator)</div>
+                <div class="node-desc">Step 1: Convert question to an embedding. Step 2: Search the vector DB. Step 3: Send matches + question to AI.</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Find relevant docs</div>
+            </div>
+            <div class="arch-node vector-node">
+                <div class="node-icon">&#128200;</div>
+                <div class="node-label">Vector DB Search</div>
+                <div class="node-desc">Finds the most relevant document chunks that match the question's meaning</div>
+            </div>
+            <div class="arch-connector">
+                <div class="connector-line"></div>
+                <div class="connector-label">Docs + question → AI</div>
+            </div>
+            <div class="arch-node ai-node">
+                <div class="node-icon">&#129302;</div>
+                <div class="node-label">Bedrock LLM</div>
+                <div class="node-desc">Reads the matching documents and generates a human-like answer grounded in your actual data</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="two-column slide-up">
+        <div class="column">
+            <h3>What is RAG? (Plain English)</h3>
+            <p>RAG stands for <strong>Retrieval Augmented Generation</strong>. Here's what that means:</p>
+            <ol>
+                <li><strong>Retrieval:</strong> When a user asks a question, the system first <em>retrieves</em> the most relevant documents from your knowledge base.</li>
+                <li><strong>Augmented:</strong> These documents are combined with the user's question as context — "augmenting" what the AI knows.</li>
+                <li><strong>Generation:</strong> The AI model then <em>generates</em> an answer based on the actual documents — not from its general training data.</li>
+            </ol>
+            <p><strong>Why this matters:</strong> Without RAG, an AI can only answer from its training data. With RAG, it can answer from <em>your</em> specific documents — company policies, product manuals, internal wikis.</p>
+        </div>
+        <div class="column">
+            <h3>Services Used</h3>
+            <div class="service-tags">
+                <span class="tag">S3</span>
+                <span class="tag">Lambda</span>
+                <span class="tag">Bedrock</span>
+                <span class="tag">OpenSearch / Pinecone</span>
+                <span class="tag">API Gateway</span>
+                <span class="tag">DynamoDB</span>
+                <span class="tag">CloudWatch</span>
+            </div>
+            <h3>Real-World Use Cases</h3>
+            <ul>
+                <li><strong>Internal knowledge chatbot:</strong> "What's the process for requesting PTO?"</li>
+                <li><strong>Customer support bot:</strong> Answers based on product documentation</li>
+                <li><strong>Code assistant:</strong> Answers questions about your codebase</li>
+                <li><strong>Legal document search:</strong> Find relevant clauses across thousands of contracts</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== PATTERN 5: FULL SERVERLESS APP ==================== -->
+<section class="content-section alt-bg" id="pattern-full">
+    <div class="section-header slide-up">
+        <span class="section-number">Pattern 5</span>
+        <h2>Complete Serverless Application — All 12 Services Together</h2>
+    </div>
+    <p class="lead-text slide-up">
+        <strong>The big picture:</strong> Here's how all 12 services fit together in layers to form a complete, 
+        production-ready application. Each layer has a specific responsibility — just like floors in a building.
+    </p>
+
+    <div class="architecture-visual slide-up">
+        <div class="arch-title">Full Application Architecture — Layer by Layer</div>
+        <div class="full-arch-grid">
+            <div class="arch-layer">
+                <div class="layer-label">&#128241; Client Layer — Who's using the app?</div>
+                <div class="layer-items">
+                    <div class="layer-box">Website (hosted on S3 + CloudFront CDN)</div>
+                    <div class="layer-box">Mobile App (iOS / Android)</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Users log in first</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128100; Authentication — Proving who you are</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">Amazon Cognito — handles sign-up, login, MFA, social login, JWT tokens</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Authenticated requests go to the API</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128682; API Layer — The front door</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">API Gateway — routes requests, validates tokens, applies rate limits, handles CORS</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Requests are routed to the right compute service</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#9889; Compute Layer — Where code runs</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">Lambda — short tasks, API handlers, event processing</div>
+                    <div class="layer-box highlight">Fargate — long-running services, containers, batch jobs</div>
+                    <div class="layer-box highlight">Step Functions — multi-step workflows with branching and waits</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Services communicate through messages</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128227; Messaging Layer — How services talk to each other</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">SNS — broadcast one event to many subscribers (fan-out)</div>
+                    <div class="layer-box highlight">SQS — queue messages for reliable, buffered processing</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Data is stored and retrieved</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128190; Data Layer — Where data lives</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">DynamoDB — fast NoSQL for key-value lookups</div>
+                    <div class="layer-box highlight">Aurora Serverless — SQL database for complex queries and relationships</div>
+                    <div class="layer-box">S3 — file and object storage (images, documents, backups)</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Data is visualized and analyzed</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128202; Intelligence Layer — Insights and AI</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">QuickSight — dashboards, charts, and automated reports</div>
+                    <div class="layer-box">Bedrock — AI/ML capabilities (text generation, embeddings, chatbots)</div>
+                </div>
+            </div>
+            <div class="arch-layer-arrow">&#8595; Everything is monitored and secured</div>
+            <div class="arch-layer">
+                <div class="layer-label">&#128274; Cross-Cutting — Security & Monitoring (runs across all layers)</div>
+                <div class="layer-items">
+                    <div class="layer-box highlight">CloudWatch — monitors metrics, stores logs, sends alerts when things break</div>
+                    <div class="layer-box highlight">KMS — manages encryption keys, encrypts data everywhere</div>
+                    <div class="layer-box">IAM — controls who can access what (permissions for all services)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-box slide-up" style="max-width: 800px; margin: 30px auto;">
+        <p><strong>&#128161; Key takeaway:</strong> You don't need all 12 services for every project. Most apps start with just 
+        <strong>API Gateway + Lambda + DynamoDB</strong> (Pattern 1). As your needs grow, you add more services — 
+        Cognito for auth, SNS/SQS for messaging, Step Functions for workflows, CloudWatch for monitoring, 
+        KMS for encryption. The beauty of serverless is that you only use (and pay for) what you need.</p>
+    </div>
+</section>
+
+<div class="center-action" style="padding: 40px;">
+    <a href="demos.html" class="btn btn-primary">See Live Implementation Demos &rarr;</a>
+</div>
+
+<footer>
+    <p>AWS Serverless Session &mdash; Internal Technical Session</p>
+    <div class="footer-nav">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

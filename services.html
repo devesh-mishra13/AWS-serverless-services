@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 AWS Serverless Services</title>
+<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="aws-logo">&#9729;</span> AWS Serverless Session
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="services.html" class="active">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</nav>
+
+<!-- Header -->
+<section class="page-header">
+    <h1>12 AWS Serverless Services</h1>
+    <p>Each service explained simply — what it does, why you'd use it, and how it fits into the bigger picture</p>
+</section>
+
+<!-- Quick Navigation -->
+<section class="content-section">
+    <div class="services-nav-grid">
+        <a href="#lambda" class="service-nav-pill">1. Lambda</a>
+        <a href="#fargate" class="service-nav-pill">2. Fargate</a>
+        <a href="#dynamodb" class="service-nav-pill">3. DynamoDB</a>
+        <a href="#aurora" class="service-nav-pill">4. Aurora</a>
+        <a href="#sns" class="service-nav-pill">5. SNS</a>
+        <a href="#sqs" class="service-nav-pill">6. SQS</a>
+        <a href="#cloudwatch" class="service-nav-pill">7. CloudWatch</a>
+        <a href="#apigateway" class="service-nav-pill">8. API Gateway</a>
+        <a href="#cognito" class="service-nav-pill">9. Cognito</a>
+        <a href="#stepfunctions" class="service-nav-pill">10. Step Functions</a>
+        <a href="#quicksight" class="service-nav-pill">11. QuickSight</a>
+        <a href="#kms" class="service-nav-pill">12. KMS</a>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 1: LAMBDA ==================== -->
+<section class="service-section" id="lambda">
+    <div class="service-header">
+        <span class="service-number">01</span>
+        <div>
+            <h2>AWS Lambda</h2>
+            <span class="service-category">Compute — Run your code</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                Lambda lets you run a piece of code <strong>without owning or managing any server</strong>. 
+                You write a function (for example, in Python or Node.js), upload it, and tell AWS 
+                <em>"run this whenever X happens."</em> That "X" could be anything — a user clicking a button 
+                on your website, a file being uploaded, a scheduled timer, or a message arriving.
+            </p>
+            <p>
+                <strong>Real-world analogy:</strong> Lambda is like a vending machine. You don't need to hire a 
+                shopkeeper or rent a store. The machine sits there, and only works (and costs you money) when 
+                someone presses a button. The rest of the time, it costs you nothing.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works — Step by Step</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128229;</div>
+                    <div class="step-label">1. Something Happens</div>
+                    <div class="step-desc">A user calls your API, a file is uploaded to S3, a timer fires, a message arrives in a queue</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#9889;</div>
+                    <div class="step-label">2. AWS Wakes Up Lambda</div>
+                    <div class="step-desc">AWS creates a small container, loads your code, and prepares to run it</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128187;</div>
+                    <div class="step-label">3. Your Code Runs</div>
+                    <div class="step-desc">Your function processes the event — reads data, makes calculations, calls other services</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128640;</div>
+                    <div class="step-label">4. Returns a Response</div>
+                    <div class="step-desc">Sends back the result. The container stays warm for a while in case another request comes quickly</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>Max running time:</strong> 15 minutes per run — if your job takes longer, use Fargate instead</li>
+                    <li><strong>Memory:</strong> You choose from 128 MB to 10 GB — more memory = more CPU power too</li>
+                    <li><strong>Languages:</strong> Python, Node.js, Java, Go, .NET, Ruby — or bring your own</li>
+                    <li><strong>Scaling:</strong> If 1,000 users call your function at the same time, AWS runs 1,000 copies automatically</li>
+                    <li><strong>Triggers:</strong> Can be started by 200+ different AWS services</li>
+                    <li><strong>Layers:</strong> Share common code (like libraries) across multiple functions</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Cold Start vs Warm Start</h3>
+                <div class="info-box">
+                    <h4>&#10052; Cold Start (First Request)</h4>
+                    <p>When your function hasn't been called for a while, AWS needs to set up a new container and load your code. This adds a small delay — usually 100ms to 2 seconds. <strong>Tip:</strong> Keep your code package small to reduce this.</p>
+                </div>
+                <div class="info-box success">
+                    <h4>&#128293; Warm Start (Subsequent Requests)</h4>
+                    <p>If another request comes soon after, the container is already running — so it responds almost instantly. This is why you should initialize things (like database connections) <em>outside</em> your main function — they get reused!</p>
+                </div>
+            </div>
+        </div>
+
+        <h3>Pricing — You Only Pay When Code Runs</h3>
+        <div class="pricing-box">
+            <div class="price-item">
+                <span class="price-label">Per Request</span>
+                <span class="price-value">$0.20 per 1 million requests (that's $0.0000002 each)</span>
+            </div>
+            <div class="price-item">
+                <span class="price-label">Per Duration</span>
+                <span class="price-value">$0.0000166667 per GB-second of compute time</span>
+            </div>
+            <div class="price-item">
+                <span class="price-label">Free Every Month</span>
+                <span class="price-value">1 million requests + 400,000 GB-seconds — enough for most small apps!</span>
+            </div>
+        </div>
+
+        <h3>Example: A Simple Lambda Function (Python)</h3>
+        <pre><code>import json
+
+print("Container is starting up...")
+
+def lambda_handler(event, context):
+    """
+    This is the function AWS calls every time an event occurs.
+    - 'event' = the data from the trigger (e.g., user's request body)
+    - 'context' = info about this specific run (time remaining, etc.)
+    """
+    name = event.get('name', 'World')
+    
+    return {
+        'statusCode': 200,
+        'headers': {'Content-Type': 'application/json'},
+        'body': json.dumps({
+            'message': f'Hello, {name}!',
+            'remaining_time_ms': context.get_remaining_time_in_millis()
+        })
+    }</code></pre>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 2: FARGATE ==================== -->
+<section class="service-section" id="fargate">
+    <div class="service-header">
+        <span class="service-number">02</span>
+        <div>
+            <h2>AWS Fargate</h2>
+            <span class="service-category">Containers — Run Docker without managing servers</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                Fargate lets you run <strong>Docker containers</strong> without managing any servers. 
+                If Lambda is like a vending machine (quick, single-purpose), Fargate is like a <strong>food truck</strong> — 
+                it can do more, run longer, and handle bigger jobs, but you still don't need to build a restaurant (manage servers).
+            </p>
+            <p>
+                You package your application into a Docker container (a portable box containing your app + all its dependencies), 
+                tell Fargate how much CPU and memory you need, and it runs. No EC2 instances to set up, no operating systems to patch.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works — Step by Step</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128230;</div>
+                    <div class="step-label">1. Build Container Image</div>
+                    <div class="step-desc">Package your app + dependencies into a Docker image and push to Amazon ECR (container registry)</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128203;</div>
+                    <div class="step-label">2. Define the Task</div>
+                    <div class="step-desc">Specify how much CPU, memory, and which container image to use — like a recipe card</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#9889;</div>
+                    <div class="step-label">3. Fargate Runs It</div>
+                    <div class="step-desc">AWS provisions the infrastructure behind the scenes and runs your container</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128640;</div>
+                    <div class="step-label">4. Scales as Needed</div>
+                    <div class="step-desc">Need more copies? Fargate launches additional tasks independently</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>No server management</strong> — you never see or touch an EC2 instance</li>
+                    <li><strong>Works with ECS & EKS</strong> — AWS's container orchestration tools</li>
+                    <li><strong>No time limit</strong> — unlike Lambda's 15-min cap, containers can run forever</li>
+                    <li><strong>Full Docker support</strong> — anything that runs in Docker runs in Fargate</li>
+                    <li><strong>Isolated</strong> — each task runs in its own secure environment</li>
+                    <li><strong>Pay per second</strong> — billed for CPU and memory while your container runs</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>When to Use Lambda vs Fargate</h3>
+                <table class="mini-table">
+                    <tr><th>Question</th><th>Lambda</th><th>Fargate</th></tr>
+                    <tr><td>How long does it run?</td><td>Under 15 min</td><td>Any duration</td></tr>
+                    <tr><td>What triggers it?</td><td>Events (API call, file upload)</td><td>Always running or scheduled</td></tr>
+                    <tr><td>How is code packaged?</td><td>Zip file or small image</td><td>Full Docker container</td></tr>
+                    <tr><td>Best for?</td><td>Short tasks, API backends</td><td>Web servers, batch jobs, microservices</td></tr>
+                </table>
+                <div class="info-box" style="margin-top: 15px;">
+                    <p><strong>&#128161; Rule of thumb:</strong> Start with Lambda. If you hit the 15-minute limit, need persistent connections, or need a full container runtime — switch to Fargate.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 3: DYNAMODB ==================== -->
+<section class="service-section" id="dynamodb">
+    <div class="service-header">
+        <span class="service-number">03</span>
+        <div>
+            <h2>Amazon DynamoDB</h2>
+            <span class="service-category">Database — NoSQL (flexible, fast, no SQL required)</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                DynamoDB is a <strong>database that AWS fully manages for you</strong>. Unlike traditional databases 
+                where you need to set up a server, install database software, and worry about storage — DynamoDB 
+                is ready to use instantly. You just create a table and start reading/writing data.
+            </p>
+            <p>
+                It's a <strong>NoSQL</strong> database, which means instead of rows and columns with strict rules (like Excel), 
+                it stores data as flexible <strong>items</strong> (like JSON objects). Each item can have different fields. 
+                It's incredibly fast — responses come back in <strong>single-digit milliseconds</strong>, whether you have 
+                10 items or 10 million.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How Data is Organized</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128203;</div>
+                    <div class="step-label">Table</div>
+                    <div class="step-desc">A collection of data — like a spreadsheet. Example: "Users" table</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128221;</div>
+                    <div class="step-label">Item</div>
+                    <div class="step-desc">A single record — like one row. Example: one user's info</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128295;</div>
+                    <div class="step-label">Attributes</div>
+                    <div class="step-desc">Data fields — like columns. Example: name, email, role</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128273;</div>
+                    <div class="step-label">Keys</div>
+                    <div class="step-desc">Partition Key = main ID (required). Sort Key = secondary organizer (optional)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>Why Developers Love It</h3>
+                <ul>
+                    <li><strong>Blazing fast:</strong> Responses in under 10 milliseconds, always</li>
+                    <li><strong>Scales automatically:</strong> Handles 10 requests/sec or 10 million/sec — you don't configure anything</li>
+                    <li><strong>On-demand pricing:</strong> Pay per read/write — no upfront capacity planning</li>
+                    <li><strong>Encrypted by default:</strong> Your data is always secured at rest</li>
+                    <li><strong>Global Tables:</strong> Replicate data across multiple regions worldwide</li>
+                    <li><strong>Streams:</strong> Get notified when data changes — trigger Lambda automatically</li>
+                    <li><strong>TTL (Time to Live):</strong> Items auto-delete after a time you set — great for sessions or temp data</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>How to Think About Keys</h3>
+                <div class="info-box">
+                    <p><strong>Partition Key</strong> is like a folder label — it's how DynamoDB organizes and finds your data. Every item must have one.</p>
+                    <p>Example: <code>user_id = "devesh123"</code></p>
+                </div>
+                <div class="info-box success">
+                    <p><strong>Sort Key</strong> is optional — it lets you organize items within a partition. Think of it as sorting files inside a folder.</p>
+                    <p>Example: <code>created_at = "2025-02-25"</code></p>
+                    <p>Together: find all orders by user <em>devesh123</em>, sorted by date.</p>
+                </div>
+            </div>
+        </div>
+
+        <h3>Example: Reading & Writing Data from Lambda (Python)</h3>
+        <pre><code>import boto3
+
+# Connect to DynamoDB (done OUTSIDE handler — reused across calls)
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('Users')
+
+def lambda_handler(event, context):
+    # WRITE — Save a user to the table
+    table.put_item(Item={
+        'user_id': '123',         # Partition Key
+        'name': 'Devesh',
+        'role': 'Engineer'
+    })
+
+    # READ — Get a user by their key
+    response = table.get_item(Key={'user_id': '123'})
+    user = response.get('Item')   # Returns the full item
+
+    # QUERY — Find items matching conditions
+    result = table.query(
+        KeyConditionExpression='user_id = :uid',
+        ExpressionAttributeValues={':uid': '123'}
+    )
+
+    return {'statusCode': 200, 'body': str(user)}</code></pre>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 4: AURORA ==================== -->
+<section class="service-section" id="aurora">
+    <div class="service-header">
+        <span class="service-number">04</span>
+        <div>
+            <h2>Amazon Aurora Serverless</h2>
+            <span class="service-category">Database — Relational (SQL, tables with relationships)</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                Aurora Serverless is a <strong>traditional SQL database (like MySQL or PostgreSQL) that runs without 
+                you managing any servers</strong>. If you've used MySQL before — it's the exact same SQL, 
+                the exact same tools — but the database <strong>automatically starts, stops, and scales</strong> 
+                based on how much you're using it.
+            </p>
+            <p>
+                <strong>When to use it vs DynamoDB:</strong> Use Aurora when your data has complex relationships 
+                that need SQL JOINs (e.g., "show me all orders by this customer with product details"). 
+                Use DynamoDB when you need simple, super-fast lookups by key.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128187;</div>
+                    <div class="step-label">1. Your App Connects</div>
+                    <div class="step-desc">Uses a standard MySQL/PostgreSQL connection string — same as any SQL database</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128268;</div>
+                    <div class="step-label">2. Proxy Manages Connections</div>
+                    <div class="step-desc">Handles connection pooling so Lambda (which creates many short connections) works smoothly</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#9889;</div>
+                    <div class="step-label">3. Auto-Scales Capacity</div>
+                    <div class="step-desc">Scales up during busy periods, scales down during quiet times, scales to zero when idle</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128190;</div>
+                    <div class="step-label">4. Data Stored Safely</div>
+                    <div class="step-desc">6 copies of your data across 3 data centers — extremely durable</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>Fully compatible</strong> with MySQL 8.0 and PostgreSQL 14+ — no code changes needed</li>
+                    <li><strong>Scales to zero</strong> — when no one is using it, you pay nothing (it pauses automatically)</li>
+                    <li><strong>ACID compliance</strong> — supports transactions, JOINs, foreign keys — the full SQL experience</li>
+                    <li><strong>Data API</strong> — access the database over HTTP (no need to keep a persistent connection open)</li>
+                    <li><strong>6 copies of data</strong> across 3 Availability Zones — your data is extremely safe</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>DynamoDB vs Aurora — Which One?</h3>
+                <table class="mini-table">
+                    <tr><th>Question</th><th>DynamoDB</th><th>Aurora</th></tr>
+                    <tr><td>Data model?</td><td>Flexible JSON-like items</td><td>Structured tables with schemas</td></tr>
+                    <tr><td>Query style?</td><td>Lookup by key</td><td>Complex SQL with JOINs</td></tr>
+                    <tr><td>Best for?</td><td>High-speed key-value lookups</td><td>Complex relationships & reports</td></tr>
+                    <tr><td>Scales to zero?</td><td>Yes (on-demand mode)</td><td>Yes (Aurora Serverless v2)</td></tr>
+                </table>
+                <div class="info-box" style="margin-top: 15px;">
+                    <p><strong>&#128161; Rule of thumb:</strong> If you'd use a spreadsheet, use DynamoDB. If you'd use Access or a relational DB, use Aurora.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 5: SNS ==================== -->
+<section class="service-section" id="sns">
+    <div class="service-header">
+        <span class="service-number">05</span>
+        <div>
+            <h2>Amazon SNS</h2>
+            <span class="service-category">Messaging — Send notifications to many at once</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                SNS (Simple Notification Service) is like a <strong>broadcast system</strong>. You send one message, 
+                and it gets delivered to <em>everyone who signed up to listen</em>. This is called the 
+                <strong>publish-subscribe (pub/sub)</strong> pattern.
+            </p>
+            <p>
+                <strong>Real-world analogy:</strong> Think of a WhatsApp group. You post one message in the group, 
+                and everyone in it receives the message at the same time.  SNS works the same way — 
+                you "publish" a message to a "topic," and all "subscribers" (Lambda functions, email addresses, 
+                queues, phone numbers) receive it simultaneously.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works — The Pub/Sub Model</h3>
+            <div class="architecture-diagram">
+                <div class="arch-row">
+                    <div class="arch-box publisher">&#128227; Publisher sends a message<br><small>(your Lambda, your app, CloudWatch alarm)</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; one message goes in...</div>
+                <div class="arch-row">
+                    <div class="arch-box sns-topic">&#128233; SNS Topic<br><small>("OrderNotifications")</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; ...multiple copies come out (fan-out)</div>
+                <div class="arch-row multi">
+                    <div class="arch-box sub">&#9889; Lambda<br><small>runs code</small></div>
+                    <div class="arch-box sub">&#128229; SQS Queue<br><small>buffers work</small></div>
+                    <div class="arch-box sub">&#128231; Email<br><small>sends alert</small></div>
+                    <div class="arch-box sub">&#128241; SMS<br><small>text message</small></div>
+                    <div class="arch-box sub">&#127760; HTTP/S<br><small>webhook</small></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>One message → many receivers:</strong> This is called "fan-out" — one publish goes to all subscribers</li>
+                    <li><strong>Subscriber types:</strong> Lambda, SQS, Email, SMS, HTTP endpoints, mobile push notifications</li>
+                    <li><strong>Message filtering:</strong> Subscribers can choose to only receive certain types of messages</li>
+                    <li><strong>Two topic types:</strong> Standard (fast, best-effort order) and FIFO (strict order, exactly-once)</li>
+                    <li><strong>Dead-letter queue:</strong> If delivery fails, the message is saved for later investigation</li>
+                    <li><strong>Encrypted:</strong> Messages can be encrypted with KMS</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Common Use Cases</h3>
+                <ul>
+                    <li><strong>Order placed?</strong> → Notify payment service, inventory service, and email service all at once</li>
+                    <li><strong>Server error?</strong> → CloudWatch alarm triggers SNS → sends email/SMS to the team</li>
+                    <li><strong>New user signed up?</strong> → Send welcome email + update analytics + create profile</li>
+                    <li><strong>Mobile push notifications</strong> → Send to iOS, Android, and web simultaneously</li>
+                </ul>
+                <div class="info-box" style="margin-top: 15px;">
+                    <p><strong>&#128161; Key concept:</strong> SNS <strong>pushes</strong> messages to subscribers. It delivers and forgets — it doesn't store messages. If you need message storage, pair it with SQS.</p>
+                </div>
+            </div>
+        </div>
+
+        <h3>Example: Send a Notification from Lambda</h3>
+        <pre><code>import boto3
+import json
+
+sns = boto3.client('sns')  # Connect to SNS
+
+def lambda_handler(event, context):
+    # Publish a message to an SNS Topic
+    response = sns.publish(
+        TopicArn='arn:aws:sns:us-east-1:123456789:OrderNotifications',
+        Subject='New Order Placed',
+        Message=json.dumps({
+            'order_id': 'ORD-001',
+            'customer': 'Devesh',
+            'amount': 150.00
+        })
+    )
+    # Everyone subscribed to "OrderNotifications" topic
+    # will receive this message simultaneously
+    return {'statusCode': 200, 'body': 'Notification sent!'}</code></pre>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 6: SQS ==================== -->
+<section class="service-section" id="sqs">
+    <div class="service-header">
+        <span class="service-number">06</span>
+        <div>
+            <h2>Amazon SQS</h2>
+            <span class="service-category">Messaging — A waiting line for messages</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                SQS (Simple Queue Service) is a <strong>message queue</strong> — like a waiting line at a restaurant. 
+                When your app produces work faster than it can be processed, messages wait safely in the queue 
+                until a worker picks them up.
+            </p>
+            <p>
+                <strong>Why does this matter?</strong> Imagine your website gets a sudden spike of 10,000 orders. 
+                Without a queue, your backend might crash. With SQS, all 10,000 orders go into the queue, 
+                and your workers process them at their own pace — no crashes, no lost orders.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works</h3>
+            <div class="architecture-diagram">
+                <div class="arch-row">
+                    <div class="arch-box producer">&#128228; Producer sends a message<br><small>(your app, Lambda, or another service)</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; Message goes into the queue</div>
+                <div class="arch-row">
+                    <div class="arch-box sqs-queue">&#128229; SQS Queue<br><small>Messages wait here safely (up to 14 days)</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; Consumer picks up the message</div>
+                <div class="arch-row">
+                    <div class="arch-box consumer">&#9889; Consumer processes the message<br><small>(Lambda, Fargate, EC2 — anything)</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; After processing, message is deleted</div>
+                <div class="arch-row">
+                    <div class="arch-box dlq">&#9888; Dead Letter Queue<br><small>If processing fails repeatedly, message goes here for investigation</small></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>Two Types of Queues</h3>
+                <div class="info-box">
+                    <h4>Standard Queue</h4>
+                    <p><strong>Nearly unlimited speed</strong> — processes hundreds of thousands of messages per second. Messages might arrive slightly out of order, and very rarely, a message might be delivered twice.</p>
+                    <p><em>Good for:</em> Most use cases, when order doesn't matter.</p>
+                </div>
+                <div class="info-box success">
+                    <h4>FIFO Queue (First In, First Out)</h4>
+                    <p><strong>Strict ordering guaranteed</strong> — messages arrive in the exact order they were sent. Each message is processed exactly once. Slower (300 msg/sec, or 3000 with batching).</p>
+                    <p><em>Good for:</em> Financial transactions, order processing — when sequence matters.</p>
+                </div>
+            </div>
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>Messages wait up to 14 days</strong> — they won't be lost even if your consumer is down</li>
+                    <li><strong>Visibility timeout:</strong> When a consumer grabs a message, it's hidden from others while being processed</li>
+                    <li><strong>Long polling:</strong> Consumer waits for messages instead of constantly checking — saves cost</li>
+                    <li><strong>Batch processing:</strong> Send/receive up to 10 messages at once for efficiency</li>
+                    <li><strong>Dead Letter Queue:</strong> Messages that fail processing go here — so you can investigate later</li>
+                </ul>
+                <h3 style="margin-top: 20px;">SNS vs SQS — What's the Difference?</h3>
+                <table class="mini-table">
+                    <tr><th>Feature</th><th>SNS</th><th>SQS</th></tr>
+                    <tr><td>Model</td><td>Broadcast (push)</td><td>Queue (pull)</td></tr>
+                    <tr><td>Receivers</td><td>Many at once</td><td>One per message</td></tr>
+                    <tr><td>Stores messages?</td><td>No</td><td>Yes (up to 14 days)</td></tr>
+                    <tr><td>Best for</td><td>Notifications</td><td>Work queues, buffering</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 7: CLOUDWATCH ==================== -->
+<section class="service-section" id="cloudwatch">
+    <div class="service-header">
+        <span class="service-number">07</span>
+        <div>
+            <h2>AWS CloudWatch</h2>
+            <span class="service-category">Monitoring — See what's happening in your app</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                CloudWatch is your <strong>monitoring dashboard for everything on AWS</strong>. It's like the 
+                instrument panel in a car — it tells you how fast things are running, if anything is 
+                broken, and alerts you when something needs attention.
+            </p>
+            <p>
+                Every AWS service automatically sends data to CloudWatch. When your Lambda function runs, 
+                CloudWatch records how long it took, if it succeeded, and saves the logs. When something 
+                goes wrong, you look at CloudWatch first — it's your debugging starting point.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>The Four Pillars of CloudWatch</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128200;</div>
+                    <div class="step-label">Metrics</div>
+                    <div class="step-desc">Numbers over time — how many times Lambda ran, how long it took, how many errors occurred</div>
+                </div>
+                <div class="flow-connector">+</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128220;</div>
+                    <div class="step-label">Logs</div>
+                    <div class="step-desc">Text output from your code — print statements, error messages, debug info. Searchable!</div>
+                </div>
+                <div class="flow-connector">+</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128276;</div>
+                    <div class="step-label">Alarms</div>
+                    <div class="step-desc">Set rules like "if errors > 10 in 5 minutes, send me an email via SNS"</div>
+                </div>
+                <div class="flow-connector">+</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128202;</div>
+                    <div class="step-label">Dashboards</div>
+                    <div class="step-desc">Custom visual panels — build a real-time monitoring screen for your team</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>Automatic for all AWS services:</strong> Lambda, DynamoDB, API Gateway, etc. — all report metrics automatically</li>
+                    <li><strong>Custom metrics:</strong> You can publish your own numbers (e.g., "number of orders processed")</li>
+                    <li><strong>Alarms → Actions:</strong> Trigger SNS notifications, auto-scaling, or Lambda functions when thresholds are breached</li>
+                    <li><strong>Events / EventBridge:</strong> React to state changes across AWS (e.g., "EC2 instance stopped" → do something)</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Metrics You Get Free with Lambda</h3>
+                <div class="info-box">
+                    <ul style="margin: 0; padding-left: 20px;">
+                        <li><strong>Invocations</strong> — how many times your function was called</li>
+                        <li><strong>Duration</strong> — how long each execution took</li>
+                        <li><strong>Errors</strong> — how many executions failed</li>
+                        <li><strong>Throttles</strong> — how many times AWS had to reject calls (concurrency limit reached)</li>
+                        <li><strong>ConcurrentExecutions</strong> — how many copies are running right now</li>
+                    </ul>
+                </div>
+                <div class="info-box success" style="margin-top: 15px;">
+                    <p><strong>&#128161; Pro tip:</strong> When your Lambda function fails, go to CloudWatch Logs → find the log group → read the error message. This solves 90% of debugging.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 8: API GATEWAY ==================== -->
+<section class="service-section" id="apigateway">
+    <div class="service-header">
+        <span class="service-number">08</span>
+        <div>
+            <h2>Amazon API Gateway</h2>
+            <span class="service-category">API Management — The front door to your backend</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                API Gateway is the <strong>front door</strong> that sits between the outside world (your users, 
+                mobile apps, websites) and your backend services (Lambda functions, databases). When a user's 
+                browser makes a request to your API, it hits API Gateway first. API Gateway checks if the request 
+                is valid, authenticates the user, and then sends it to the right Lambda function.
+            </p>
+            <p>
+                <strong>Real-world analogy:</strong> API Gateway is like a hotel receptionist. Visitors 
+                don't go directly to rooms — they go through the front desk, which checks their ID 
+                (authentication), tells them which room to go to (routing), and limits how many people 
+                can enter at once (throttling).
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How It Works</h3>
+            <div class="flow-diagram-horizontal">
+                <div class="flow-step">
+                    <div class="step-icon">&#128241;</div>
+                    <div class="step-label">1. Client Makes Request</div>
+                    <div class="step-desc">Browser, mobile app, or Postman sends GET /users or POST /orders</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128682;</div>
+                    <div class="step-label">2. API Gateway Receives It</div>
+                    <div class="step-desc">Checks auth, validates request, applies rate limiting</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#9889;</div>
+                    <div class="step-label">3. Routes to Backend</div>
+                    <div class="step-desc">Sends request to the correct Lambda function (or HTTP endpoint)</div>
+                </div>
+                <div class="flow-connector">&rarr;</div>
+                <div class="flow-step">
+                    <div class="step-icon">&#128640;</div>
+                    <div class="step-label">4. Returns Response</div>
+                    <div class="step-desc">Lambda's response flows back through API Gateway to the client</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>Three Types of APIs</h3>
+                <div class="info-box success">
+                    <h4>&#11088; HTTP API (recommended for most use cases)</h4>
+                    <p>Simple, fast, and cheap. Perfect for Lambda-backed APIs. Up to <strong>71% cheaper</strong> than REST API. Supports JWT auth, CORS, and stage variables.</p>
+                </div>
+                <div class="info-box">
+                    <h4>REST API (advanced features)</h4>
+                    <p>Full-featured: API key management, response caching, request validation, WAF integration, usage plans. Use when you need enterprise features.</p>
+                </div>
+                <div class="info-box">
+                    <h4>WebSocket API (real-time)</h4>
+                    <p>Two-way communication — the server can push data to clients. Perfect for chat apps, live dashboards, and multiplayer games.</p>
+                </div>
+            </div>
+            <div class="column">
+                <h3>What You Need to Know</h3>
+                <ul>
+                    <li><strong>Authentication options:</strong> Cognito (user login), API Keys, IAM roles, or custom Lambda authorizers</li>
+                    <li><strong>Throttling:</strong> Limit how many requests per second — protects your backend from overload</li>
+                    <li><strong>CORS support:</strong> Allows your website frontend to call your API (cross-origin requests)</li>
+                    <li><strong>Stages:</strong> Deploy different versions — dev, staging, production — from the same API</li>
+                    <li><strong>Custom domains:</strong> Use <code>api.yourcompany.com</code> instead of an ugly AWS URL</li>
+                    <li><strong>Caching:</strong> Store responses so repeat requests are served instantly (REST API only)</li>
+                </ul>
+                <div class="info-box success" style="margin-top: 15px;">
+                    <p><strong>&#128161; Tip:</strong> For most Lambda + API projects, use <strong>HTTP API</strong> — it's cheaper, faster, and simpler. Only use REST API if you specifically need caching, WAF, or API keys.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 9: COGNITO ==================== -->
+<section class="service-section" id="cognito">
+    <div class="service-header">
+        <span class="service-number">09</span>
+        <div>
+            <h2>Amazon Cognito</h2>
+            <span class="service-category">Authentication — User sign-up, login & access control</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <h3>What is it? (The Simple Explanation)</h3>
+            <p>
+                Cognito handles <strong>user registration and login</strong> for your app — so you don't have to 
+                build it yourself. It manages usernames, passwords, email verification, forgot-password flows, 
+                multi-factor authentication, and even "Sign in with Google/Facebook."
+            </p>
+            <p>
+                <strong>Without Cognito:</strong> You'd need to build a login system, hash passwords, manage 
+                tokens, handle email verification, build forgot-password flows — weeks of work and security risks. 
+                <strong>With Cognito:</strong> All of this is done for you, securely, and it scales to millions of users.
+            </p>
+        </div>
+
+        <div class="how-it-works">
+            <h3>How Login Works with Cognito</h3>
+            <div class="architecture-diagram">
+                <div class="arch-row multi">
+                    <div class="arch-box user-box">&#128100; Username + Password</div>
+                    <div class="arch-box social-box">&#127760; Google / Facebook / Apple</div>
+                    <div class="arch-box saml-box">&#127970; Company SSO (SAML/OIDC)</div>
+                </div>
+                <div class="arch-arrow">&#8595; User signs in</div>
+                <div class="arch-row">
+                    <div class="arch-box cognito-pool">&#128272; Cognito User Pool<br><small>Verifies identity, returns JWT tokens (ID + Access + Refresh)</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; App sends JWT token with every API call</div>
+                <div class="arch-row">
+                    <div class="arch-box api-box">&#128682; API Gateway<br><small>Checks the token — is it valid? Is the user allowed to do this?</small></div>
+                </div>
+                <div class="arch-arrow">&#8595; If valid, request goes through</div>
+                <div class="arch-row">
+                    <div class="arch-box aws-services">&#9889; Lambda → processes the request with user context</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="column">
+                <h3>User Pools — "Who Are You?"</h3>
+                <p>The user directory. Handles sign-up and sign-in.</p>
+                <ul>
+                    <li>Email and phone number verification</li>
+                    <li>Password policies (length, complexity)</li>
+                    <li>MFA (Multi-Factor Authentication) — SMS, TOTP, email</li>
+                    <li>Social sign-in (Google, Facebook, Apple)</li>
+                    <li>Hosted UI — a ready-made login page you can use immediately</li>
+                    <li>Lambda triggers — run custom code during sign-up, login, etc.</li>
+                    <li>Returns JWT tokens that API Gateway can validate</li>
+                </ul>
+            </div>
+            <!-- <div class="column">
+                <h3>Identity Pools — "What Can You Access?"</h3>
+                <p>Gives users temporary AWS credentials to access AWS services directly.</p>
+                <ul>
+                    <li>Exchange Cognito tokens for temporary AWS credentials</li>
+                    <li>Let users upload files directly to S3 (without going through your API)</li>
+                    <li>Support guest (unauthenticated) access with limited permissions</li>
+                    <li>Fine-grained access control via IAM roles</li>
+                </ul>
+                <div class="info-box" style="margin-top: 15px;">
+                    <p><strong>&#128161; Simple way to remember:</strong></p>
+                    <p><strong>User Pool</strong> = the login system (verifies identity)</p>
+                    <p><strong>Identity Pool</strong> = the permission system (grants AWS access)</p>
+                    <p>Most apps only need <strong>User Pools</strong> + <strong>API Gateway</strong>.</p>
+                </div>
+            </div> -->
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 10: STEP FUNCTIONS (Brief) ==================== -->
+<section class="service-section" id="stepfunctions">
+    <div class="service-header">
+        <span class="service-number">10</span>
+        <div>
+            <h2>AWS Step Functions</h2>
+            <span class="service-category">Orchestration — Coordinate multi-step workflows</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <p>
+                Step Functions lets you <strong>chain multiple AWS services into a workflow</strong> — like a visual flowchart. 
+                Instead of having one Lambda call another Lambda (and hoping nothing breaks), Step Functions manages 
+                the entire sequence for you with built-in <strong>error handling, retries, and parallel execution</strong>.
+            </p>
+            <p>
+                Think of it as an <strong>assembly line</strong>: each station does one job, and the product moves 
+                automatically from one to the next. You define the steps, the decisions ("if X, do A; else do B"), 
+                and Step Functions runs it all — including waiting (hours or days, at no cost) and running steps in parallel.
+            </p>
+        </div>
+        <div class="two-column">
+            <div class="column">
+                <h3>Key Concepts</h3>
+                <ul>
+                    <li><strong>Task:</strong> Run a Lambda function or call any AWS service</li>
+                    <li><strong>Choice:</strong> Make a decision — like an if/else</li>
+                    <li><strong>Parallel:</strong> Run multiple steps at the same time</li>
+                    <li><strong>Wait:</strong> Pause for minutes, hours, or days (no cost while waiting)</li>
+                    <li><strong>Map:</strong> Loop through a list and process each item</li>
+                </ul>
+            </div>
+            <div class="column">
+                <h3>Why Use It?</h3>
+                <ul>
+                    <li><strong>Visual debugging</strong> — see exactly which step failed and why</li>
+                    <li><strong>Built-in retries</strong> — automatically retry failed steps</li>
+                    <li><strong>Common use:</strong> Order processing, data pipelines, approval workflows</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 11: QUICKSIGHT (Brief) ==================== -->
+<section class="service-section" id="quicksight">
+    <div class="service-header">
+        <span class="service-number">11</span>
+        <div>
+            <h2>Amazon QuickSight</h2>
+            <span class="service-category">Business Intelligence — Charts, dashboards & reports</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <p>
+                QuickSight is AWS's <strong>serverless dashboard and reporting tool</strong> — think 
+                <strong>Power BI or Tableau, but fully managed</strong>. Connect it to your data 
+                (DynamoDB, S3, Aurora, CSV files) and it creates interactive charts, graphs, and dashboards 
+                that update automatically.
+            </p>
+            <p>
+                It includes a fast in-memory engine called <strong>SPICE</strong> for instant dashboard loading, 
+                built-in <strong>ML-powered insights</strong> (anomaly detection, forecasts — no code needed), 
+                and <strong>pay-per-session pricing</strong> so you only pay when someone actually views a dashboard. 
+                Dashboards can also be <strong>embedded</strong> directly into your own web app.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SERVICE 12: KMS (Brief) ==================== -->
+<section class="service-section" id="kms">
+    <div class="service-header">
+        <span class="service-number">12</span>
+        <div>
+            <h2>AWS KMS</h2>
+            <span class="service-category">Security — Encryption key management</span>
+        </div>
+    </div>
+
+    <div class="service-body">
+        <div class="service-overview">
+            <p>
+                KMS (Key Management Service) manages the <strong>encryption keys</strong> that protect your data. 
+                It creates, stores, and rotates keys securely — the keys never leave AWS's hardware. 
+                You don't handle raw encryption keys yourself; you just tell AWS services to "encrypt with KMS."
+            </p>
+            <p>
+                <strong>Three key types:</strong> <strong>AWS Managed</strong> (automatic, free — used by S3, DynamoDB, etc. by default), 
+                <strong>Customer Managed</strong> ($1/month — you control who can use it, rotation, and audit trail), and 
+                <strong>Custom Key Store</strong> (your own hardware module for highly regulated industries).
+            </p>
+            <p>
+                <strong>Good news:</strong> Most AWS services already encrypt your data with KMS <strong>by default</strong>. 
+                Lambda environment variables, S3 objects, DynamoDB tables, SQS/SNS messages, and Aurora databases are all 
+                automatically protected — you often don't need to configure anything.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Services Summary -->
+<section class="content-section alt-bg">
+    <div class="section-header slide-up">
+        <h2>Quick Reference — All 12 Services at a Glance</h2>
+    </div>
+    <div class="summary-table slide-up">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Service</th>
+                    <th>Category</th>
+                    <th>What It Does (Plain English)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>1</td><td>Lambda</td><td>Compute</td><td>Runs your code when events happen — no servers needed</td></tr>
+                <tr><td>2</td><td>Fargate</td><td>Containers</td><td>Runs Docker containers without managing servers — for longer tasks</td></tr>
+                <tr><td>3</td><td>DynamoDB</td><td>NoSQL Database</td><td>Super-fast flexible database — just store and retrieve by key</td></tr>
+                <tr><td>4</td><td>Aurora</td><td>SQL Database</td><td>Traditional SQL database (MySQL/PostgreSQL) that auto-scales</td></tr>
+                <tr><td>5</td><td>SNS</td><td>Notifications</td><td>Broadcasts one message to many receivers at once (pub/sub)</td></tr>
+                <tr><td>6</td><td>SQS</td><td>Message Queue</td><td>A waiting line for messages — prevents overload, ensures delivery</td></tr>
+                <tr><td>7</td><td>CloudWatch</td><td>Monitoring</td><td>Tracks metrics, stores logs, sends alerts when things go wrong</td></tr>
+                <tr><td>8</td><td>API Gateway</td><td>API Front Door</td><td>Receives API calls, authenticates users, routes to Lambda</td></tr>
+                <tr><td>9</td><td>Cognito</td><td>Authentication</td><td>Handles user sign-up, login, MFA, and social sign-in</td></tr>
+                <tr><td>10</td><td>Step Functions</td><td>Workflows</td><td>Coordinates multi-step processes with a visual flowchart</td></tr>
+                <tr><td>11</td><td>QuickSight</td><td>Dashboards</td><td>Creates visual charts and reports from your data — like Power BI</td></tr>
+                <tr><td>12</td><td>KMS</td><td>Encryption</td><td>Manages encryption keys to protect all your data</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="center-action slide-up">
+        <a href="architectures.html" class="btn btn-primary">See How These Services Work Together &rarr;</a>
+    </div>
+</section>
+
+<footer>
+    <p>AWS Serverless Session &mdash; Internal Technical Session</p>
+    <div class="footer-nav">
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="architectures.html">Architectures</a>
+        <a href="demos.html">Live Demos</a>
+        <a href="best-practices.html">Best Practices</a>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
